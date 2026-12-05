@@ -1,5 +1,41 @@
 # Lab notebook: Einstein solid simulation
 
+## 2026-12-05 (six consistency fixes after publication; branch build/einstein-solid, not republished)
+
+**Summary.** The six "open minors" of the build entry, done test first: (1) same axes on stages 1 and 2; (2) "Percent of atoms" on stage 1; (3) hollow square for the unrecorded measurement; (4) one name for the Einstein temperature; (5) no sticky row on stage 3 below 1100 px; (6) one-sentence zero-point note. Commits 8c05d16 (1 and 2), 7d0ebd8 (3), 3dcc2db (4, 5, 6 and the rebuilt dist). Not merged, not published.
+
+**Decisions (made by the instructor, applied as given).**
+1. `AXIS_KT_MAX = 5` and `AXIS_E_MAX = 5` in `src/physics.js`, used by stage 1's energy plot and stage 2's two plots (capacity keeps y 0 to 1.1). Stage 2's "N of your points off this plot (kT above 5 ε)" now fires only beyond 5. Sliders unchanged. Harness: stage 2 `pxPerUnit` 94 (470 / 5), stage 1 `want` height uses u / 5.
+2. Stage 1 histogram: axis "Percent of atoms", ticks 0, 20 ... 100 (linear) and 0.1, 1, 10, 100 (log); same data range as before (0.1 percent = the old 0.001). `derive` still returns fractions; the scene multiplies by 100. The ratio line now reads "r = (share of atoms one level up) / (share on this level)"; r stays a plain ratio.
+3. Stage 1's current measurement is `rect.pending.now-fit`: hollow, green stroke #2f855a (the recorded squares' fill), radius 6 against 5. The ring (`.marker.ring`, orange) is stage 3's "largest miss" only. Legend text "this measurement" unchanged.
+4. Variants of the Einstein temperature found: plain θ (template slider heads "θ = 500 K", the "Plot all against T/θ" box, axis "T/θ", panel formulas, README), the words "Einstein temperature" (slider labels, aria, README) and the code identifier `theta`. No θ_E, θ<sub>E</sub> or visible "theta" existed. Only change: the stage 3 bridge line starts "Einstein temperature θ = ε/k ..." (the one introduction in the calculation); a test scans src/, the template and the README for the variants.
+5. `tabsView.stickyRow` is `s.stage === '2'`. The existing rule `.side[data-sticky=false]` in the 700 to 1099.98 px media query makes stages 1 and 3 flow; at 1100 px and wider `.side` is static on every stage (unchanged).
+6. Note: "Zero-point energy (half of ε) is left out, which is why the quantized curve sits half of ε below the classical line at high T." (one sentence; "half of ε" kept, no digit in the note).
+
+**Problems.**
+- Unit lint: the new y ticks 40, 60, 80 of the histogram needed whole-text exemptions (20 and 100 are already covered); `MEASURED_PER_STATE.scene.exempt` went 27 to 32 (more ticks on stage 2).
+- A mutation row ("fitted line forgets the percent factor") was missed at first: no test read the fit line's height. Test added.
+- The mutation tool copies the repo at the start of each run: editing files while a `--only` loop is running corrupts the later runs. Run the loop, wait, then edit.
+- The audit's temporary copy has no README, so the README scan skips when it is absent.
+
+**Checks.** Suite, build and `tools/mutations.mjs --dry` all exit 0 (see the commit messages); every new or edited row was run with `--only` and caught. The full audit was NOT run (2.5 hours).
+
+**Open / next.** Browser check by the controller (layout moved: stage 1 and 2 plot ticks, stage 1 legend swatch, stage 1 histogram tick widths, the shorter stage 2 note, stage 3 sticky row at 800 px); harness run at 1280 x 720 and 800 x 750 with 0 and 5 points; run the full audit before the next publish; republish by the guarded method.
+
+Sources: Einstein, Ann. Phys. 22, 180 (1907): https://doi.org/10.1002/andp.19063270110 ; NBS Monograph 21 (1960): https://nvlpubs.nist.gov/nistpubs/Legacy/MONO/nbsmonograph21.pdf
+
+## 2026-12-05 (merged to main and published to GitHub Pages)
+
+**Summary.** On the instructor's explicit "Merge to main" and "Publish it to GitHub Pages": `main` fast-forwarded to the build branch; first publish to the new public repo https://github.com/zimmermant/einstein-solid (public commit 9758bb7, built from source commit 32c69de). Live: https://zimmermant.github.io/einstein-solid/ ; page: https://zimmermant.github.io/einstein-solid/dist/einstein_solid.html
+
+**Decisions.** `LICENSE` (MIT), the root `index.html` redirect and the README's live address were committed in the source repo first (32c69de), then exported, so a later `rsync --delete` republish cannot remove them. Public history starts clean (one commit from `git archive main`); `docs/`, `.superpowers/`, `.claude/` are not in it.
+
+**Checks.** In the export: suite exit 0, build exit 0, dist byte-identical to the source repo, no local paths or private files. Live file byte-identical to the local build; root returns 200. Live page with `?stage=3&mat=c&thc=240`: stage 3 selected, harness from the live site 59 states, 0 violations, sensitivity flagged, no console errors.
+
+**Not tried.** Firefox, Safari, a real Canvas frame; harness stages 1 and 2 on the live site (same bytes as the local page that passed); animation smoothness.
+
+**Next.** Republish by the guarded method (clone, export, rsync, deletion guard, add a commit, never force).
+
 ## 2026-12-05 (build complete; waiting on the instructor before merge or publish)
 
 **Summary.** All 11 plan tasks done on branch `build/einstein-solid` (HEAD 74e2ab1 before this entry). Page: `dist/einstein_solid.html`, 145,584 bytes, offline, byte-reproducible. Suite: 470 tests, 462 pass, 0 fail, 8 skipped. Mutation audit strict: exit 0 (entry below).

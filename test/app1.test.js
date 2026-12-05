@@ -447,16 +447,17 @@ test('after a delete the focus goes to the next row\'s delete button, else the p
   assert.equal(els['record-btn'].focusCalls, before + 1, 'Record gets the focus');
 });
 
-test('the controls row is sticky only on stages 2 and 3: stage 1 sets data-sticky false, the others true', async () => {
+test('the controls row is sticky only on stage 2: stages 1 and 3 set data-sticky false (their figure or fit readout would be covered in a narrow window)', async () => {
   const { els } = await boot('');
   assert.equal(els.side.attrs['data-sticky'], 'false');
   click(els, 'tab-2');
   assert.equal(els.side.attrs['data-sticky'], 'true');
   click(els, 'tab-3');
-  assert.equal(els.side.attrs['data-sticky'], 'true');
+  assert.equal(els.side.attrs['data-sticky'], 'false');
   click(els, 'tab-1');
   assert.equal(els.side.attrs['data-sticky'], 'false');
-  assert.equal((await boot('?stage=3')).els.side.attrs['data-sticky'], 'true', 'also when the page opens on stage 3');
+  assert.equal((await boot('?stage=3')).els.side.attrs['data-sticky'], 'false', 'also when the page opens on stage 3');
+  assert.equal((await boot('?stage=2')).els.side.attrs['data-sticky'], 'true', 'and on stage 2');
 });
 
 test('Reset restores sliders and choices but not the stage, keeps the recorded points, and restarts the measurement when e changed', async () => {

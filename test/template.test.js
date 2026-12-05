@@ -130,7 +130,12 @@ test('three stage sections with one figure each; the template starts on the defa
   assert.equal(count(html, /id="calc"/g), 1);
   assert.match(html, /<p id="stage-2-readout"[^>]*><\/p>/);
   assert.ok(!/id="stage-2-readout"[^>]*aria-live/.test(html), 'the readout is not a live region');
-  assert.match(html, /zero-point energy, half of ε, is left out/);
+  const note = /<p class="note">([^<]*[Zz]ero-point[^<]*)<\/p>/.exec(html);
+  assert.ok(note, 'the zero-point note');
+  assert.equal((note[1].match(/[.!?](\s|$)/g) || []).length, 1, 'ONE sentence');
+  assert.ok(note[1].length < 140, `short (${note[1].length} characters)`);
+  assert.match(note[1], /[Zz]ero-point energy \(half of ε\) is left out/, 'fact one: the zero-point energy, half of ε, is left out');
+  assert.match(note[1], /quantized curve sits half of ε below the classical line at high T/, 'fact two: why the curve sits half of ε below the classical line at high T');
 });
 
 test('each slider block has its stage and material from FIELDS and is hidden unless the default state shows it', () => {
@@ -275,4 +280,20 @@ test('stage 1 buttons look interactive: hover, active, focus-visible, pressed (a
   assert.match(css, /\.points-list \{[^}]*max-height: \d+px;[^}]*overflow-y: auto;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.pt\.new \{[^}]*animation: none;/, 'no animation under reduced motion');
   assert.match(css, /\.pt\.new \{[^}]*animation: [^;]*;/, 'the new row is highlighted by a short animation');
+});
+
+import { readdirSync, existsSync } from 'node:fs';
+test('one name for the Einstein temperature: plain θ in every file a student can read (no θ_E, θ<sub>E</sub>, θE, "theta"); the words "Einstein temperature" stay as the name', () => {
+  const dir = new URL('../src/', import.meta.url);
+  const files = readdirSync(dir).filter(f => /\.(js|html)$/.test(f));
+  for (const f of files) {
+    const src = readFileSync(new URL(f, dir), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
+    assert.ok(!/θ_E|θ<sub>|θ\u2091|θE|Θ|T_E\b|T<sub>E/.test(src), `${f}: a variant of θ`);
+    if (f.endsWith('.html')) assert.ok(!/theta/i.test(src), `${f}: the word theta in the page`);
+  }
+  const readmeUrl = new URL('../README.md', import.meta.url);
+  if (existsSync(readmeUrl)) {         // the mutation audit's temporary copy has no README
+    const readme = readFileSync(readmeUrl, 'utf8');
+    assert.ok(!/θ_E|θ<sub>|θE|Θ/.test(readme) && !/theta/i.test(readme), 'README');
+  }
 });

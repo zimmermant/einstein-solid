@@ -227,11 +227,11 @@ test('createTabBadges writes the three sub-lines, and only when the text changed
 });
 
 // ---- the controls row sticks to the window's bottom on stages 2 and 3 only (fix round 1) -------------------------------
-test('tabsView: stickyRow is false on stage 1 (its taller figure would be covered below 1100 px) and true on stages 2 and 3', () => {
-  assert.deepEqual(STAGES.map(n => tabsView(at(n)).stickyRow), [false, true, true]);
+test('tabsView: stickyRow is true on stage 2 only (stage 1\'s taller figure and stage 3\'s fit readout would be covered below 1100 px)', () => {
+  assert.deepEqual(STAGES.map(n => tabsView(at(n)).stickyRow), [false, true, false]);
 });
 
-test('createTabs writes data-sticky on the controls row, and only the narrow-window rule for it makes the row flow', () => {
+test('createTabs writes data-sticky on the controls row (false on stages 1 and 3, true on 2), and only the narrow-window rule for it makes the row flow', () => {
   const side = stubElement('div');
   const state = createState();
   const tabsEls = Object.fromEntries(STAGES.map(n => [n, stubElement('button')]));
@@ -244,13 +244,16 @@ test('createTabs writes data-sticky on the controls row, and only the narrow-win
   assert.equal(side.getAttribute('data-sticky'), 'false');
   tabs.render({ ...DEFAULTS, stage: '2' });
   assert.equal(side.getAttribute('data-sticky'), 'true');
+  tabs.render({ ...DEFAULTS, stage: '3' });
+  assert.equal(side.getAttribute('data-sticky'), 'false');
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   const tpl = readFileSync(new URL('../src/index.template.html', import.meta.url), 'utf8');
   assert.match(tpl, /<div class="side" id="side" data-sticky="false">/, 'stage 1 is the default');
   const m = /@media \(min-width: 700px\) and \(max-width: 1099\.98px\) \{\s*\.side\[data-sticky=false\] \{([^}]*)\}/.exec(css);
   assert.ok(m, 'a rule for the row in the 700 to 1099 px band');
   assert.match(m[1], /position: static/);
-  assert.ok(!/data-sticky=true/.test(css), 'stages 2 and 3 keep the sticky row of the base rule');
+  assert.ok(!/data-sticky=true/.test(css), 'stage 2 keeps the sticky row of the base rule');
+  assert.match(css, /@media \(min-width: 1100px\) \{[^@]*\.side \{[^}]*position: static;/, 'at 1100 px and wider the row is a static side column on every stage');
 });
 
 // ---- the calculation is a live region on stages 2 and 3, not on stage 1 (final review) ---------------------------------

@@ -73,7 +73,7 @@ export function calcLines3(s, d = derive(s)) {
   const eq = `e^(${ratio})`;
   const cs = fmtFixed(d.worst.model, MOLAR_DP);
   return [
-    { key: 'bridge-c3', html: `θ = ε/k for the solid. One mole = 3 N<sub>A</sub> oscillators, so C = 3R × (stage 2's C/k), and T/θ = kT/ε` },
+    { key: 'bridge-c3', html: `Einstein temperature θ = ε/k for the solid. One mole = 3 N<sub>A</sub> oscillators, so C = 3R × (stage 2's C/k), and T/θ = kT/ε` },
     { key: 'sym-c3', html: `<span class="c-quantum"><b>Model heat capacity</b></span> of a solid: C = 3R (θ/T)² e^(θ/T) / (e^(θ/T) − 1)²` },
     { key: 'num-c3', html: `At ${unitText(ts, K)}: C = 3R (${ratio})² ${eq} / (${eq} − 1)² ${panelRel(molarC(unfmt(ts), unfmt(th)), cs)} <b>${unitText(cs, MOLAR_UNIT)}</b>` },
     { key: 'meas-c3', html: `measured: ${unitText(fmtFixed(d.worst.measured, MOLAR_DP), MOLAR_UNIT)} at ${unitText(ts, K)}` }
@@ -130,7 +130,7 @@ export const MEASURE_SETTLING = 'Settling: waiting for a steady histogram';
 export function calcLines1(s, d) {
   if (!d || !d.fit) return [];
   const lines = [
-    { key: 'sym-r', html: `<span class="c-quantum"><b>Ratio</b></span> of neighbouring levels: r = (fraction one level up) / (fraction on this level)` },
+    { key: 'sym-r', html: `<span class="c-quantum"><b>Ratio</b></span> of neighbouring levels: r = (share of atoms one level up) / (share on this level)` },
     { key: 'sym-kt', html: `<span class="c-quantum"><b>Define temperature</b></span> by r = e^(${MINUS}ε/kT), so kT = ${MINUS}ε / ln r` }
   ];
   if (!d.fit.ready) return [...lines, { key: 'num-kt', html: MEASURE_WAIT }];

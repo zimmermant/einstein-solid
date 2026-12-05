@@ -1,7 +1,7 @@
 import { el, clear, text, COLORS } from './svg.js';
 import { createPlot } from './plot.js';
 import { meanEnergy, heatCapacity } from './einstein.js';
-import { derive, LADDER_LEVELS, percentText, PAIR_GAP_TEXT } from './physics.js';
+import { derive, LADDER_LEVELS, percentText, PAIR_GAP_TEXT, AXIS_KT_MAX, AXIS_E_MAX } from './physics.js';
 
 // Stage 2's figure: one oscillator. viewBox 960 x 600, shown 740 px wide (scale 0.77), so every text is 16 units
 // (12.3 px). Left: the energy ladder n = 0 .. 8 with a bar and a percentage per level and a dashed kT marker on the same
@@ -32,7 +32,6 @@ const SCENE2_PLOT_W = 470;
 const SCENE2_PLOT_H = 190;
 const SCENE2_PLOT1_TOP = 54;
 const SCENE2_PLOT2_TOP = 354;
-const SCENE2_T_MAX = 4;             // the plots' kT axis runs 0 to this, as the kT slider does
 const SCENE2_LEGEND_DX = 170;       // second legend column
 const SCENE2_LEGEND_ROW = 24;
 const SCENE2_STUDENT_R = 5;
@@ -42,7 +41,7 @@ const SCENE2_NOTE_X = 812;          // the off-plot note, right of the legend en
 // The off-plot notes: a student point outside a plot's axes is not drawn, so the plot says how many. Short, because the legend rows leave
 // about 130 units at the right: with a "your points" entry the note is "N off this plot" beside it, without one the whole sentence stands alone (from x 600, in the row's free space).
 export const scene2OffShort = (n) => `${n} off this plot`;
-export const scene2OffLong = (n) => `${n} of your points off this plot (kT above 4\u00a0ε)`;
+export const scene2OffLong = (n) => `${n} of your points off this plot (kT above ${AXIS_KT_MAX}\u00a0ε)`;
 // The capacity plot with no heat capacity at all (no pair): why. Two recorded points are needed, at least PAIR_MIN_GAP apart in kT.
 export const SCENE2_NEED_GAP = `need two points ${PAIR_GAP_TEXT} apart in kT`;
 export const SCENE2_NEED_TWO = 'record 2 points in stage 1';
@@ -57,8 +56,8 @@ export function sceneLadderY(e) {
 // element matching `sel` is painted with its `measure` at origin + pxPerUnit x the input `key`. The current-kT marker on
 // each plot follows kT along the axis; the ladder's marker follows kT up the energy scale.
 export const SCENE_TRACKS = [
-  { sel: 'circle.now-e', key: 't', measure: 'cx', origin: SCENE2_PLOT_LEFT, pxPerUnit: SCENE2_PLOT_W / SCENE2_T_MAX },
-  { sel: 'circle.now-c', key: 't', measure: 'cx', origin: SCENE2_PLOT_LEFT, pxPerUnit: SCENE2_PLOT_W / SCENE2_T_MAX },
+  { sel: 'circle.now-e', key: 't', measure: 'cx', origin: SCENE2_PLOT_LEFT, pxPerUnit: SCENE2_PLOT_W / AXIS_KT_MAX },
+  { sel: 'circle.now-c', key: 't', measure: 'cx', origin: SCENE2_PLOT_LEFT, pxPerUnit: SCENE2_PLOT_W / AXIS_KT_MAX },
   { sel: 'line.ktmark', key: 't', measure: 'cy', origin: SCENE2_LADDER_Y0, pxPerUnit: -SCENE2_LADDER_STEP }
 ];
 
@@ -122,11 +121,11 @@ function sceneStudent(student) {
 
 function sceneEnergyPlot(svg, s, d, points) {
   const plot = createPlot(svg, {
-    x: SCENE2_PLOT_LEFT, y: SCENE2_PLOT1_TOP, width: SCENE2_PLOT_W, height: SCENE2_PLOT_H, xRange: [0, SCENE2_T_MAX], yRange: [0, 4],
-    xTicks: [0, 1, 2, 3, 4], yTicks: [0, 1, 2, 3, 4], xLabel: 'Temperature kT (ε)', yLabel: 'Average energy ⟨E⟩ (ε)'
+    x: SCENE2_PLOT_LEFT, y: SCENE2_PLOT1_TOP, width: SCENE2_PLOT_W, height: SCENE2_PLOT_H, xRange: [0, AXIS_KT_MAX], yRange: [0, AXIS_E_MAX],
+    xTicks: [0, 1, 2, 3, 4, 5], yTicks: [0, 1, 2, 3, 4, 5], xLabel: 'Temperature kT (ε)', yLabel: 'Average energy ⟨E⟩ (ε)'
   });
   plot.curve(meanEnergy, 'quantum');
-  plot.line(0, 0, SCENE2_T_MAX, SCENE2_T_MAX, 'classical', true);
+  plot.line(0, 0, AXIS_E_MAX, AXIS_E_MAX, 'classical', true);
   let drawn = 0;
   for (const p of points) if (plot.marker(p.kT, p.u, 'square', 'student', SCENE2_STUDENT_R)) drawn++;
   plot.marker(s.t, d.meanE, 'circle', 'now now-e', SCENE2_NOW_R);
@@ -140,11 +139,11 @@ function sceneEnergyPlot(svg, s, d, points) {
 
 function sceneCapacityPlot(svg, s, d, pairs, nPoints) {
   const plot = createPlot(svg, {
-    x: SCENE2_PLOT_LEFT, y: SCENE2_PLOT2_TOP, width: SCENE2_PLOT_W, height: SCENE2_PLOT_H, xRange: [0, SCENE2_T_MAX], yRange: [0, 1.1],
-    xTicks: [0, 1, 2, 3, 4], yTicks: [0, 0.5, 1], xLabel: 'Temperature kT (ε)', yLabel: 'Heat capacity C (k)'
+    x: SCENE2_PLOT_LEFT, y: SCENE2_PLOT2_TOP, width: SCENE2_PLOT_W, height: SCENE2_PLOT_H, xRange: [0, AXIS_KT_MAX], yRange: [0, 1.1],
+    xTicks: [0, 1, 2, 3, 4, 5], yTicks: [0, 0.5, 1], xLabel: 'Temperature kT (ε)', yLabel: 'Heat capacity C (k)'
   });
   plot.curve(heatCapacity, 'quantum');
-  plot.line(0, 1, SCENE2_T_MAX, 1, 'classical', true);
+  plot.line(0, 1, AXIS_KT_MAX, 1, 'classical', true);
   let drawn = 0;
   for (const p of pairs) if (plot.marker(p.kT, p.C, 'square', 'student', SCENE2_STUDENT_R)) drawn++;
   plot.marker(s.t, d.C, 'circle', 'now now-c', SCENE2_NOW_R);

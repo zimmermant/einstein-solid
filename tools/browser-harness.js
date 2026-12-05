@@ -158,10 +158,10 @@
       ].map(st => ({ ...st, ready: st.sweeps >= 2 * Math.round(30 * Math.max(1, (1 + st.u) ** 2 / 4)) })),
       // The figure's own counts (drift: scene1.js): 400 squares in the grid, 13 bars and 13 dots. Fewer is itself a violation.
       shareFloors: { gridRects: 400, bars: 13, dots: 13 },
-      // The hollow marker (drawn whenever the fit is ready: the kT axis runs 0 to 5, and kT is about 4.5 at u = 4) stands at the height of the
-      // state's energy per atom: 190 units for 0 to 4 epsilon, from y = 544.
+      // The hollow square (drawn whenever the fit is ready: the kT axis runs 0 to 5, and kT is about 4.5 at u = 4) stands at the height of the
+      // state's energy per atom: 190 units for 0 to 5 epsilon, from y = 544.
       tracks: [                                                    // (drift) scene1.js SCENE1_TRACKS
-        { sel: 'circle.now-fit', measure: 'cy', want: (st) => (st.ready ? 544 - st.e / 4 * 190 : null) }
+        { sel: 'rect.now-fit', measure: 'cy', want: (st) => (st.ready ? 544 - st.e / 5 * 190 : null) }
       ],
       grid: { e: [0.05, 4], t: [1], thd: [500], tha: [500], thc: [500], thp: [500] },
       probes: [
@@ -178,12 +178,12 @@
       figId: 'fig-2',                                              // (drift) the template's figure of that stage
       choiceUi: null, combos: [{}], vary: 'all',
       // What the figure must track (see the rules above). The current-kT marker on each plot follows kT along the axis (470 units
-      // across kT 0 to 4: 117.5 per epsilon, from x = 470); the dashed kT marker on the ladder follows kT up the energy scale (level
+      // across kT 0 to 5: 94 per epsilon, from x = 470); the dashed kT marker on the ladder follows kT up the energy scale (level
       // n = 0 at y = 548, 59 units per epsilon). The markers' heights on the plots are not tracked: a curve value through an
       // independently written formula could not be compared exactly with scene2.js.
       tracks: [                                                    // (drift) scene2.js SCENE_TRACKS
-        { sel: 'circle.now-e', key: 't', measure: 'cx', origin: 470, pxPerUnit: 117.5 },
-        { sel: 'circle.now-c', key: 't', measure: 'cx', origin: 470, pxPerUnit: 117.5 },
+        { sel: 'circle.now-e', key: 't', measure: 'cx', origin: 470, pxPerUnit: 94 },
+        { sel: 'circle.now-c', key: 't', measure: 'cx', origin: 470, pxPerUnit: 94 },
         { sel: 'line.ktmark', key: 't', measure: 'cy', origin: 548, pxPerUnit: -59 }
       ],
       // The sweep is the cartesian product of these lists, one per input. Only kT is drawn by stage 2, so it gets the long list;

@@ -25,7 +25,7 @@ const TABS_KEYS = { ArrowRight: 1, ArrowLeft: -1 };
 
 // s = { stage, ... } -> which tab is selected and tabbable (roving tabindex), which section shows, the calculation's
 // heading, whether the calculation is a live region (`calcLive`), whether the example link under it shows, with its address and text (stages 2 and 3), and whether the controls row may stick to the
-// bottom of the window (`stickyRow`: not on stage 1, whose row would cover the taller figure's lower plot where the window is narrow). Pure.
+// bottom of the window (`stickyRow`: on stage 2 only; stage 1's row would cover the taller figure's lower plot and stage 3's would cover the fit readout where the window is narrow). Pure.
 export function tabsView(s) {
   const tabs = {}, sections = {};
   for (const n of choiceByKey('stage').values) {
@@ -35,7 +35,7 @@ export function tabsView(s) {
   const ex = Object.hasOwn(TABS_EXAMPLE, s.stage) ? TABS_EXAMPLE[s.stage] : null;
   // calcLive: the calculation is a live region on stages 2 and 3 only; stage 1 rewrites its numbers line at every refresh of the displayed fit, which a
   // screen reader must not read out again and again.
-  return { tabs, sections, stickyRow: s.stage !== '1', calcLive: s.stage !== '1', calcTitle: TABS_CALC_TITLE[s.stage], example: ex !== null, exampleHref: ex ? ex.href : undefined, exampleText: ex ? ex.text : undefined };
+  return { tabs, sections, stickyRow: s.stage === '2', calcLive: s.stage !== '1', calcTitle: TABS_CALC_TITLE[s.stage], example: ex !== null, exampleHref: ex ? ex.href : undefined, exampleText: ex ? ex.text : undefined };
 }
 
 // A slider block is { stage, mat? } (a FIELDS entry has both): shown for its stage, and a block with a material only

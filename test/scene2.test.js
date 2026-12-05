@@ -86,8 +86,8 @@ test('two plots: each has the quantized curve, a dashed classical line and a cur
     assert.equal(p.children.filter(n => n.tag === 'circle' && cls(n).includes('now')).length, 1);
   }
   const dot = (p, c) => p.children.find(n => n.tag === 'circle' && cls(n).includes(c));
-  assert.equal(Number(dot(p1, 'now-e').attrs.cx), 470 + 470 / 4);          // kT = 1 on an axis 0 to 4 across 470 units
-  assert.equal(Number(dot(p2, 'now-c').attrs.cx), 470 + 470 / 4);
+  assert.equal(Number(dot(p1, 'now-e').attrs.cx), 470 + 470 / 5);          // kT = 1 on an axis 0 to 5 across 470 units
+  assert.equal(Number(dot(p2, 'now-c').attrs.cx), 470 + 470 / 5);
   assert.ok(Number(dot(p1, 'now-e').attrs.cy) > 54 && Number(dot(p1, 'now-e').attrs.cy) < 244);
   const labels = texts(svg).map(n => n.textContent);
   for (const l of ['Temperature kT (ε)', 'Average energy ⟨E⟩ (ε)', 'Heat capacity C (k)']) assert.ok(labels.includes(l), l);
@@ -110,10 +110,10 @@ test('student points are squares at (kT, u) on the average-energy plot, pairs sq
   assert.equal(sq(p2).length, 1);
   const centre = (n) => [Number(n.attrs.x) + Number(n.attrs.width) / 2, Number(n.attrs.y) + Number(n.attrs.height) / 2];
   const [cx, cy] = centre(sq(p1)[0]);
-  assert.ok(Math.abs(cx - (470 + 0.8 * 470 / 4)) < 0.01);
-  assert.ok(Math.abs(cy - (54 + 190 - 0.5 / 4 * 190)) < 0.01, 'u = 0.5 on an axis 0 to 4 across 190 units');
+  assert.ok(Math.abs(cx - (470 + 0.8 * 470 / 5)) < 0.01);
+  assert.ok(Math.abs(cy - (54 + 190 - 0.5 / 5 * 190)) < 0.01, 'u = 0.5 on an axis 0 to 5 across 190 units');
   const [qx, qy] = centre(sq(p2)[0]);
-  assert.ok(Math.abs(qx - (470 + 1.5 * 470 / 4)) < 0.01);
+  assert.ok(Math.abs(qx - (470 + 1.5 * 470 / 5)) < 0.01);
   assert.ok(Math.abs(qy - (354 + 190 - 0.7 / 1.1 * 190)) < 0.01);
   const labels = texts(svg).map(n => n.textContent);
   assert.ok(labels.includes('your points') && labels.includes('from your points'));
@@ -134,8 +134,8 @@ test('render replaces the figure: no stale elements after a second render', () =
 test('SCENE_TRACKS: the plot markers follow kT along the axis, the ladder marker up the energy scale', () => {
   assert.equal(SCENE_TRACKS.length, 3);
   const [e, c, k] = SCENE_TRACKS;
-  assert.deepEqual([e.sel, e.measure, e.key, e.origin, e.pxPerUnit], ['circle.now-e', 'cx', 't', 470, 117.5]);
-  assert.deepEqual([c.sel, c.measure, c.key, c.origin, c.pxPerUnit], ['circle.now-c', 'cx', 't', 470, 117.5]);
+  assert.deepEqual([e.sel, e.measure, e.key, e.origin, e.pxPerUnit], ['circle.now-e', 'cx', 't', 470, 94]);
+  assert.deepEqual([c.sel, c.measure, c.key, c.origin, c.pxPerUnit], ['circle.now-c', 'cx', 't', 470, 94]);
   assert.deepEqual([k.sel, k.measure, k.key, k.origin, k.pxPerUnit], ['line.ktmark', 'cy', 't', 548, -59]);
 });
 
@@ -152,8 +152,8 @@ test('the student argument is validated: malformed or missing is none; nothing b
   }
 });
 
-test('the "your points" legend entries appear only for squares that are drawn (a point beyond kT = 4 is not drawn, and is no legend entry)', () => {
-  const off = draw({ t: 1 }, { points: [{ u: 4, kT: 4.4 }], pairs: [{ kT: 1, C: 5 }] });
+test('the "your points" legend entries appear only for squares that are drawn (a point beyond kT = 5 is not drawn, and is no legend entry)', () => {
+  const off = draw({ t: 1 }, { points: [{ u: 4, kT: 5.4 }], pairs: [{ kT: 1, C: 5 }] });
   assert.ok(!texts(off).some(n => n.textContent === 'your points' || n.textContent === 'from your points'));
   const on = draw({ t: 1 }, { points: [{ u: 4, kT: 4.4 }, { u: 1, kT: 1.4 }], pairs: [] });
   assert.ok(texts(on).some(n => n.textContent === 'your points'));
@@ -164,7 +164,7 @@ test('student squares outside a plot\'s axes are not silent: each plot says how 
   const none = draw({ t: 1 }, { points: [{ u: 1, kT: 1.4 }], pairs: [{ kT: 1, C: 0.5 }] });
   assert.ok(!texts(none).some(n => /off this plot/.test(n.textContent)), 'nothing dropped, no note');
   // some drawn, some dropped: the short note beside the "your points" entry of each plot
-  const some = draw({ t: 1 }, { points: [{ u: 1, kT: 1.4 }, { u: 4, kT: 4.4 }, { u: 3, kT: 6 }], pairs: [{ kT: 1, C: 0.5 }, { kT: 5, C: 0.9 }, { kT: 1, C: 7 }, { kT: 9, C: 1 }] });
+  const some = draw({ t: 1 }, { points: [{ u: 1, kT: 1.4 }, { u: 4, kT: 5.4 }, { u: 3, kT: 6 }], pairs: [{ kT: 1, C: 0.5 }, { kT: 5.5, C: 0.9 }, { kT: 1, C: 7 }, { kT: 9, C: 1 }] });
   const notes = texts(some).filter(n => /off this plot/.test(n.textContent));
   assert.deepEqual(notes.map(n => n.textContent), [scene2OffShort(2), scene2OffShort(3)], 'energy plot first, capacity plot second');
   assert.deepEqual(notes.map(n => Number(n.attrs.x)), [812, 812]);
@@ -172,10 +172,10 @@ test('student squares outside a plot\'s axes are not silent: each plot says how 
   assert.ok(Number(notes[1].attrs.y) > 314 && Number(notes[1].attrs.y) < 354, 'beside the capacity plot\'s second legend row');
   assert.ok(texts(some).some(n => n.textContent === 'your points') && texts(some).some(n => n.textContent === 'from your points'));
   // nothing drawn at all: no legend entry, the whole sentence stands in its place
-  const all = draw({ t: 1 }, { points: [{ u: 4, kT: 4.4 }], pairs: [{ kT: 1, C: 5 }, { kT: 2, C: 5 }] });
+  const all = draw({ t: 1 }, { points: [{ u: 4, kT: 5.4 }], pairs: [{ kT: 1, C: 5 }, { kT: 2, C: 5 }] });
   const long = texts(all).filter(n => /off this plot/.test(n.textContent)).map(n => n.textContent);
   assert.deepEqual(long, [scene2OffLong(1), scene2OffLongCap(2)]);
-  assert.equal(scene2OffLong(1), nb('1 of your points off this plot (kT above 4~ε)'));
+  assert.equal(scene2OffLong(1), nb('1 of your points off this plot (kT above 5~ε)'));
   assert.equal(scene2OffLongCap(2), '2 of your points off this plot');
   assert.equal(scene2OffShort(7), '7 off this plot');
   for (const n of texts(all).filter(t => /off this plot/.test(t.textContent))) assert.ok(Number(n.attrs.x) >= 600 && Number(n.attrs.x) + n.textContent.length * 7.6 <= 945, `"${n.textContent}" fits to the right edge`);
@@ -206,7 +206,7 @@ test('capacity plot, no pair: 0 or 1 recorded points ask for 2 in stage 1; 2 or 
   assert.deepEqual(say({ points: [{ u: 1, kT: 1.4 }, { u: 1.05, kT: 1.45 }, { u: 3, kT: 1.46 }], pairs: [] }), [SCENE2_NEED_GAP]);
   // with a pair (drawn or off the plot) there is something else to say, or nothing
   assert.deepEqual(say({ points: [{ u: 1, kT: 1.4 }, { u: 2, kT: 2 }], pairs: [{ kT: 1.7, C: 0.5 }] }), []);
-  assert.deepEqual(say({ points: [{ u: 1, kT: 1.4 }, { u: 4, kT: 4.4 }], pairs: [{ kT: 5, C: 0.5 }] }), []);
+  assert.deepEqual(say({ points: [{ u: 1, kT: 1.4 }, { u: 4, kT: 5.4 }], pairs: [{ kT: 5.5, C: 0.5 }] }), []);
 });
 
 test('the capacity plot\'s reason sits beside its legend (in the row of the "from your points" entry), right of the "current kT" entry, inside the figure', () => {
@@ -224,4 +224,55 @@ test('the energy plot never says it (only the capacity plot has pairs)', () => {
     assert.equal(hits.length, 1);
     assert.ok(Number(hits[0].attrs.y) > 314);
   }
+});
+
+// ---- one set of axes on stages 1 and 2 (2026-12-05) ----------------------------------------------------------------------------
+import { createScene1 } from '../src/scene1.js';
+import { AXIS_KT_MAX, AXIS_E_MAX, derive as deriveShare } from '../src/physics.js';
+import { settled, SHARE_SEED, SHARE_SWEEPS } from './share.js';
+import { DEFAULTS } from '../src/state.js';
+
+test('the shared axis constants: kT 0 to 5 epsilon and energy 0 to 5 epsilon', () => {
+  assert.equal(AXIS_KT_MAX, 5);
+  assert.equal(AXIS_E_MAX, 5);
+});
+
+test('stage 2: both plots run kT 0 to 5 (ticks 0 to 5), the energy plot energy 0 to 5, the capacity plot 0 to 1.1; a point at kT 4.5 is ON both plots, one at kT 5.5 is off', () => {
+  const svg = draw({ t: 1 }, { points: [{ u: 4.5, kT: 4.5 }], pairs: [{ kT: 4.5, C: 0.9 }] });
+  const [p1, p2] = plotGroups(svg);
+  const sq = (p) => p.children.filter(n => n.tag === 'rect' && cls(n).includes('student'));
+  assert.equal(sq(p1).length, 1);
+  assert.equal(sq(p2).length, 1);
+  assert.ok(!texts(svg).some(n => /off this plot/.test(n.textContent)), 'on the plot: no note');
+  const [a] = sq(p1);
+  assert.ok(Math.abs(Number(a.attrs.x) + 5 - (470 + 4.5 / 5 * 470)) < 0.01, 'x');
+  assert.ok(Math.abs(Number(a.attrs.y) + 5 - (54 + 190 - 4.5 / 5 * 190)) < 0.01, 'y on 0 to 5');
+  for (const p of [p1, p2]) {
+    const line = p.children.find(n => cls(n).includes('classical'));
+    assert.ok(Math.abs(Number(line.attrs.x2) - 940) < 0.02, 'the classical line runs to kT = 5');
+  }
+  const ticks = texts(svg).map(n => n.textContent).filter(t => /^[0-5]$/.test(t));
+  assert.equal(ticks.filter(t => t === '5').length, 3, 'a 5 on both x axes and on the energy y axis');
+  const off = draw({ t: 1 }, { points: [{ u: 1, kT: 1.4 }, { u: 2, kT: 5.5 }], pairs: [{ kT: 1, C: 0.5 }, { kT: 5.5, C: 0.5 }] });
+  assert.equal(texts(off).filter(n => /off this plot/.test(n.textContent)).length, 2);
+});
+
+test('stages 1 and 2 draw the same kT and energy axes: one (kT, u) point lands at the same place in both frames, with the same tick labels', () => {
+  const svg1 = stubElement('svg');
+  const sc1 = createScene1(svg1);
+  const snap = settled(SHARE_SEED, SHARE_SWEEPS, 1);
+  const s1 = { ...DEFAULTS, stage: '1', e: 1 };
+  sc1.render(s1, deriveShare(s1, { snapshot: snap, points: [{ u: 3.2, kT: 4.4 }] }), snap);
+  const svg2 = draw({ t: 1 }, { points: [{ u: 3.2, kT: 4.4 }], pairs: [] });
+  const plot1 = svg1.children.filter(n => n.tag === 'g' && cls(n).includes('plot'))[1];
+  const plot2 = plotGroups(svg2)[0];
+  const frac = (p) => {
+    const f = p.children.find(n => cls(n).includes('plot-frame'));
+    const r = p.children.find(n => n.tag === 'rect' && cls(n).includes('student'));
+    return [(Number(r.attrs.x) + 5 - Number(f.attrs.x)) / Number(f.attrs.width), 1 - (Number(r.attrs.y) + 5 - Number(f.attrs.y)) / Number(f.attrs.height)];
+  };
+  const [a, b] = [frac(plot1), frac(plot2)];
+  assert.ok(Math.abs(a[0] - b[0]) < 1e-3 && Math.abs(a[1] - b[1]) < 1e-3, `${a} vs ${b}`);
+  const tickTexts = (svg) => svg.children.filter(n => n.tag === 'text' && /^[0-5]$/.test(n.textContent) && Number(n.attrs.y) > 0).length;
+  assert.ok(tickTexts(svg1) >= 12 && tickTexts(svg2) >= 12);
 });

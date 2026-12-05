@@ -69,18 +69,18 @@ const PURE_NUMBERS_OK = [
   ...TICKS3.map(t => ({ text: t, whole: true, why: `axis tick label ${t}: its unit is in the axis label "(K)" or "(J/(mol·K))", or the axis is the pure ratio T/θ` })),
   ...[...new Set(MATERIALS.map(m => m.source))].map(t => ({ text: t, whole: true, citation: true, why: 'a published source as cited: the numbers in it are a volume, a page, a table and a year, not quantities' })),
   // Stage 1. A level number is a count of energy units held (the legend of the atom grid, the x axis of the histogram): the unit is in
-  // the title ("units held"). The histogram's y axis is a fraction of the atoms, a pure ratio. The progress and the badges are counts of
+  // the title ("units held"). The histogram's y axis is percent of the atoms (the axis title says so). The progress and the badges are counts of
   // sweeps and of points: their texts are whole strings, one entry each, so no number with a unit can hide behind them.
   ...['6', '7', '8', '9', '11', '12'].map(t => ({ text: t, whole: true, why: `a level number ${t} on the histogram's x axis or in the legend: a count of energy units held, named in the axis title` })),
   { text: '8+', whole: true, why: 'the legend swatch for eight units or more: a count of energy units held' },
-  ...['0.1', '0.2', '0.4', '0.6', '0.8', '0.001', '0.01'].map(t => ({ text: t, whole: true, why: `y axis tick ${t} of the histogram: a fraction of the atoms, a pure ratio named in the axis title` })),
+  ...['0.1', '40', '60', '80'].map(t => ({ text: t, whole: true, why: `y axis tick ${t} of the histogram: percent of the atoms, named in the axis title` })),
   ...PROGRESS_MAXES.flatMap(max => Array.from({ length: max + 1 }, (_, k) => ({ text: progressText(k, max), whole: true, why: 'the settling progress: sweeps done out of the sweeps needed, counts' }))),
   ...Array.from({ length: 80 }, (_, i) => ({ text: tabsSubText('2', { points: i + 1, pairs: 0 }), whole: true, why: 'a tab badge counting the recorded points: a count' })),
   ...Array.from({ length: 80 }, (_, i) => ({ text: tabsSubText('3', { points: i + 2, pairs: i + 1 }), whole: true, why: 'a tab badge counting the heat capacities built from the points: a count' })),
   // The off-plot notes: how many of the student's points a plot left out. A count of points, said in the same sentence.
   ...[scene2OffShort].flatMap(f => Array.from({ length: 80 }, (_, i) => ({ text: f(i + 1), whole: true, why: 'an off-plot note: a count of the student\'s points left out of the plot' }))),
   // "N of your points off this plot" is the whole note of stage 1's energy plot and the start of stage 2's energy-plot note, which goes on with a temperature
-  // and its unit, "(kT above 4 ε)": so only the count with its words is exempt, not the whole string.
+  // and its unit, "(kT above 5 ε)": so only the count with its words is exempt, not the whole string.
   ...Array.from({ length: 80 }, (_, i) => ({ text: `${i + 1} of your points off this plot`, why: 'the count in the stage 2 energy plot\'s off-plot note; the temperature after it carries its unit' }))
 ];
 
@@ -106,7 +106,7 @@ const readoutR = (str) => {
 // test/units.test.js`; a floor failure prints the numbers actually seen per state; set the matching entry to that
 // (rounded down). Measured on the toy (minimum over the grid): the figure shows 4 numbers per state, the calculation 6
 // (7 when x = 0 adds its note), the controls 4 (a readout and an aria-valuetext for each of the 2 inputs).
-const MEASURED_PER_STATE = { scene: { units: 9, exempt: 27 }, calc: { units: 6, exempt: 4 }, controls: { units: 12, exempt: 0 } };
+const MEASURED_PER_STATE = { scene: { units: 9, exempt: 32 }, calc: { units: 6, exempt: 4 }, controls: { units: 12, exempt: 0 } };
 const FLOOR_SHARE = 0.85;
 const floor = (perState) => Math.floor(FLOOR_SHARE * perState * STATES.length);
 

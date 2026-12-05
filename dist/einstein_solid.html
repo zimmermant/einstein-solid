@@ -41,8 +41,8 @@ h2 { margin: 0 0 4px; font-size: 15px; line-height: 1.3; font-weight: 600; }
     position: sticky; bottom: 0; z-index: 2; background: #ffffff; border-top: 1px solid #d5dbe3; box-shadow: 0 -4px 6px -4px #0003;
   }
 }
-/* Stage 1's figure is taller: below 1100 px the row would cover its lower plot, so the row flows under the figure and the page scrolls
-   (tabs.js sets data-sticky: "false" on stage 1, "true" on stages 2 and 3). */
+/* Stage 1's figure is taller and stage 3's fit readout sits under its figure: below 1100 px the sticky row would cover them, so the row flows
+   under the content and the page scrolls (tabs.js sets data-sticky: "false" on stages 1 and 3, "true" on stage 2). */
 @media (min-width: 700px) and (max-width: 1099.98px) {
   .side[data-sticky=false] { position: static; border-top: 0; box-shadow: none; margin-top: 6px; }
 }
@@ -189,6 +189,9 @@ h2 { margin: 0 0 4px; font-size: 15px; line-height: 1.3; font-weight: 600; }
 .plot .marker.mat-a, .legend .marker.mat-a, .mat-btn .mat-a { fill: #7a4fb3; stroke: #7a4fb3; }
 .plot .marker.mat-c, .legend .marker.mat-c, .mat-btn .mat-c { fill: #b3541e; stroke: #b3541e; }
 .plot .marker.mat-p, .legend .marker.mat-p, .mat-btn .mat-p { fill: #1f5fa8; stroke: #1f5fa8; }
+/* Stage 1's measurement that is not recorded yet: a HOLLOW square in the recorded squares' green (hollow = not recorded, filled = recorded; the
+   difference does not rest on colour). The ring below is stage 3's alone: the point the curve misses most. */
+.plot .marker.pending, .legend .marker.pending { fill: none; stroke: #2f855a; stroke-width: 3; }
 /* The ring on the point the curve misses most: hollow, in the "current" colour. */
 .plot .marker.ring, .legend .marker.ring { fill: none; stroke: #c05621; stroke-width: 3; }
 
@@ -270,7 +273,7 @@ h2 { margin: 0 0 4px; font-size: 15px; line-height: 1.3; font-weight: 600; }
 <section id="stage-2" class="stage" hidden role="tabpanel" aria-labelledby="tab-2">
 <svg id="fig-2" viewBox="0 0 960 600" role="img" aria-label="One oscillator. An energy ladder of nine levels, each with a bar for the chance of holding that many units of epsilon and a dashed marker at kT, beside two plots against kT: the average energy and the heat capacity, each with the quantized curve, the classical line and a marker at the current kT."></svg>
 <p id="stage-2-readout" class="readout-line"></p>
-<p class="note">The fixed zero-point energy, half of ε, is left out because it does not change the heat capacity. That is why the quantized curve runs parallel to the classical line, half of ε below it, at high temperature.</p>
+<p class="note">Zero-point energy (half of ε) is left out, which is why the quantized curve sits half of ε below the classical line at high T.</p>
 </section>
 <section id="stage-3" class="stage" hidden role="tabpanel" aria-labelledby="tab-3">
 <svg id="fig-3" viewBox="0 0 960 600" role="img" aria-label="Real solids. Molar heat capacity against temperature for the chosen material: measured points, the Einstein curve for the chosen Einstein temperature, and the 3R line."></svg>
@@ -891,6 +894,9 @@ const PAIR_GAP_TEXT = unitText(fmtFixed(PAIR_MIN_GAP, 2), 'ε');   // the least 
 const PERCENT_DP = 1;        // decimals printed for a level's chance, in percent
 const MOLAR_DP = 2;          // decimals printed for a molar heat capacity and for the fit's typical miss, in J/(mol K)
 const MOLAR_UNIT = 'J/(mol·K)';   // the unit of every molar heat capacity of stage 3
+// The kT and energy axes of the energy plots of stages 1 and 2 (the one place they are set): 0 to 5 epsilon on both, so a point reads the same on either stage.
+const AXIS_KT_MAX = 5;
+const AXIS_E_MAX = 5;
 const SHARE_BINS = 13;       // the histogram shows n = 0 .. 12 units held
 const SHARE_REFRESH_SWEEPS = 10;   // once the fit is ready, the figure's numbers (panel, readout, ring) follow it every this many sampled sweeps, not every frame
 // Sweeps until the first fit of THIS measurement: its burn-in, then the sampled sweeps a fit needs (both from the snapshot: they grow with u).
@@ -1343,8 +1349,8 @@ function describePresets(p, fields = FIELDS, choices = CHOICES) {
 //   Left   the atoms: a 20 x 20 grid, one square per atom, shaded by the units it holds (a one-hue ramp that also reads in greyscale), and
 //          its legend 0 to "8+" below it (a swatch each, the number as text BESIDE it, never on it).
 //   Right  top: the histogram of how many atoms hold n units (bars = now, dots = running average, line = the fit once it is ready), linear or log.
-//          bottom: energy per atom (0 to 4 epsilon) against kT (0 to 5 epsilon: the measured kT reaches about 4.6 ε at the top of the slider) with the points you
-//          recorded, the classical line u = kT and, once the fit is ready, a hollow marker at the current (kT, u). The quantized curve is NOT drawn here: stage 2 reveals it. Nothing in this file knows the closed forms.
+//          bottom: energy per atom (0 to 5 epsilon) against kT (0 to 5 epsilon, the same axes as stage 2's energy plot (AXIS_KT_MAX, AXIS_E_MAX in physics.js): the measured kT reaches about 4.6 ε at the top of the slider) with the points you
+//          recorded, the classical line u = kT and, once the fit is ready, a HOLLOW SQUARE at the current, not yet recorded (kT, u): hollow = not recorded, filled (green) = recorded; the ring is stage 3's "largest miss". The quantized curve is NOT drawn here: stage 2 reveals it. Nothing in this file knows the closed forms.
 //
 // WHERE EVERYTHING LIVES (the browser harness measures `text.t` and TOP-LEVEL `.g`, as bounding rectangles; no text over a graphic):
 //   x  20 - 359  the grid (ONE top-level group) at y 44 - 383; its caption above it (y 26); the legend caption (y 408), the nine swatches (each its
@@ -1364,10 +1370,9 @@ const SCENE1_LEGEND_DX = 40;
 const SCENE1_SWATCH = 16;
 const SCENE1_HIST = { x: 470, y: 54, w: 470, h: 190 };
 const SCENE1_KT = { x: 470, y: 354, w: 470, h: 190 };
-const SCENE1_KT_MAX = 5;               // the energy plot's kT axis, 0 to 5 epsilon: every measurable point is on it (the measured kT reaches about 4.6 ε at the top of the slider)
-const SCENE1_U_MAX = 4;                // its energy axis, 0 to 4 epsilon (the slider's range)
-const SCENE1_Y_MAX = 1;                // the histogram's linear axis: a fixed 0 to 1 (a fraction of the atoms), whatever the energy
-const SCENE1_LOG_MIN = 0.001;          // the log scale shows fractions from here to 1
+const SCENE1_Y_MAX = 100;              // the histogram's linear axis: a fixed 0 to 100 (percent of the atoms), whatever the energy
+const SCENE1_LOG_MIN = 0.1;            // the log scale shows percents from here to 100 (the same data range as 0.001 to 1 of the atoms)
+const SCENE1_PERCENT = 100;            // the histogram plots percent of the atoms; the data (derive) are fractions
 const SCENE1_BAR_SHARE = 0.8;          // bar width as a share of the 1-unit slot
 const SCENE1_DOT_R = 4.5;
 const SCENE1_FIT_STEP = 0.25;          // the fit line is drawn at every quarter level
@@ -1383,11 +1388,11 @@ const SCENE1_RAMP = ['#f7fbff', '#deebf7', '#c6dbef', '#9ecae1', '#6baed6', '#42
 
 const SCENE1_COLORS = { barLine: '#2b6cb0', bar: '#90cdf4', dot: '#1a202c', fit: '#c05621', cell: '#cbd5e0' };
 
-// What the harness's SIM.tracks must say (test/harness.test.js compares the two): the hollow marker, drawn whenever the fit is ready, stands at the
-// height of the state's energy per atom on the energy plot's y axis (190 units for 0 to 4 epsilon, from y = 544). Its kT is on the 0 to 5 axis
+// What the harness's SIM.tracks must say (test/harness.test.js compares the two): the hollow square, drawn whenever the fit is ready, stands at the
+// height of the state's energy per atom on the energy plot's y axis (190 units for 0 to 5 epsilon, from y = 544). Its kT is on the 0 to 5 axis
 // at every energy the slider reaches (the measured kT reaches about 4.6 ε at the top); only a fit with a very noisy ratio could put it past the right edge, and then it is not drawn.
 const SCENE1_TRACKS = [
-  { sel: 'circle.now-fit', measure: 'cy', want: (st) => (st.ready ? SCENE1_KT.y + SCENE1_KT.h - st.e / SCENE1_U_MAX * SCENE1_KT.h : null) }
+  { sel: 'rect.now-fit', measure: 'cy', want: (st) => (st.ready ? SCENE1_KT.y + SCENE1_KT.h - st.e / AXIS_E_MAX * SCENE1_KT.h : null) }
 ];
 
 const scene1Round = (v) => Math.round(v * 100) / 100;
@@ -1438,10 +1443,10 @@ function createScene1(svgEl) {
     const before = svgEl.children.length;
     const log = scale === 'log';
     const f = SCENE1_HIST;
-    const yTicks = log ? [0.001, 0.01, 0.1, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1];
+    const yTicks = log ? [0.1, 1, 10, 100] : [0, 20, 40, 60, 80, 100];
     const plot = createPlot(svgEl, {
-      x: f.x, y: f.y, width: f.w, height: f.h, xRange: [-0.5, SCENE1_BINS - 0.5], yRange: log ? [SCENE1_LOG_MIN, 1] : [0, ymax], logY: log,
-      xTicks: Array.from({ length: SCENE1_BINS }, (_, n) => n), yTicks, xLabel: 'Energy units held by one atom, n', yLabel: 'Fraction of atoms'
+      x: f.x, y: f.y, width: f.w, height: f.h, xRange: [-0.5, SCENE1_BINS - 0.5], yRange: log ? [SCENE1_LOG_MIN, SCENE1_Y_MAX] : [0, ymax], logY: log,
+      xTicks: Array.from({ length: SCENE1_BINS }, (_, n) => n), yTicks, xLabel: 'Energy units held by one atom, n', yLabel: 'Percent of atoms'
     });
     const top = SCENE1_LEGEND_ROWS.hist;
     plot.legend([{ kind: 'marker', shape: 'square', cls: 'bar', label: 'now' }], f.x, top);
@@ -1466,26 +1471,26 @@ function createScene1(svgEl) {
     };
   }
 
-  // The painted height of a fraction: zero for a bar that has nothing to show (a zero fraction, or on the log scale one below the axis).
-  function barHeight(frac) {
+  // The painted height of a share (percent of the atoms): zero for a bar that has nothing to show (a zero share, or on the log scale one below the axis).
+  function barHeight(pct) {
     const h = SCENE1_HIST.h;
-    if (!(frac > 0)) return 0;
+    if (!(pct > 0)) return 0;
     if (hist.scale === 'log') {
-      if (frac <= SCENE1_LOG_MIN) return 0;
-      return scene1Round(Math.min(1, Math.log10(frac / SCENE1_LOG_MIN) / Math.log10(1 / SCENE1_LOG_MIN)) * h);
+      if (pct <= SCENE1_LOG_MIN) return 0;
+      return scene1Round(Math.min(1, Math.log10(pct / SCENE1_LOG_MIN) / Math.log10(SCENE1_Y_MAX / SCENE1_LOG_MIN)) * h);
     }
-    return scene1Round(Math.min(1, frac / hist.ymax) * h);
+    return scene1Round(Math.min(1, pct / hist.ymax) * h);
   }
 
-  const dotShown = (frac) => (hist.scale === 'log' ? frac > SCENE1_LOG_MIN && frac <= 1 : frac >= 0 && frac <= hist.ymax);
+  const dotShown = (pct) => (hist.scale === 'log' ? pct > SCENE1_LOG_MIN && pct <= SCENE1_Y_MAX : pct >= 0 && pct <= hist.ymax);
 
   function fitPath(fit, acc) {
     if (!fit || !fit.ready || !(acc > 0)) return '';
     let d = '', pen = false;
     for (let n = 0; n <= SCENE1_BINS - 1 + 1e-9; n += SCENE1_FIT_STEP) {
-      const frac = fit.n0 * Math.pow(fit.r, n) / (acc * SOLID_N);
-      if (!(frac > 0) || !dotShown(frac)) { pen = false; continue; }
-      d += `${pen ? 'L' : 'M'}${scene1Round(hist.plot.X(n))} ${scene1Round(hist.plot.Y(frac))}`;
+      const pct = SCENE1_PERCENT * fit.n0 * Math.pow(fit.r, n) / (acc * SOLID_N);
+      if (!(pct > 0) || !dotShown(pct)) { pen = false; continue; }
+      d += `${pen ? 'L' : 'M'}${scene1Round(hist.plot.X(n))} ${scene1Round(hist.plot.Y(pct))}`;
       pen = true;
     }
     return d;
@@ -1498,15 +1503,15 @@ function createScene1(svgEl) {
     }
     const c = hist.cache, bottom = SCENE1_HIST.y + SCENE1_HIST.h;
     for (let n = 0; n < SCENE1_BINS; n++) {
-      const h = barHeight(d.fractionsNow[n]);
+      const h = barHeight(SCENE1_PERCENT * d.fractionsNow[n]);
       const y = scene1Round(bottom - h);
       if (c.y[n] !== y) { c.y[n] = y; hist.bars[n].setAttribute('y', y); }
       if (c.h[n] !== h) { c.h[n] = h; hist.bars[n].setAttribute('height', h); }
-      const frac = d.fractionsAvg[n];
-      const vis = dotShown(frac) ? 'visible' : 'hidden';
+      const pct = SCENE1_PERCENT * d.fractionsAvg[n];
+      const vis = dotShown(pct) ? 'visible' : 'hidden';
       if (c.vis[n] !== vis) { c.vis[n] = vis; hist.dots[n].setAttribute('visibility', vis); }
       if (vis === 'visible') {
-        const cy = scene1Round(hist.plot.Y(frac));
+        const cy = scene1Round(hist.plot.Y(pct));
         if (c.cy[n] !== cy) { c.cy[n] = cy; hist.dots[n].setAttribute('cy', cy); }
       }
     }
@@ -1520,8 +1525,8 @@ function createScene1(svgEl) {
   function buildKt() {
     const f = SCENE1_KT;
     kt = createPlot(svgEl, {
-      x: f.x, y: f.y, width: f.w, height: f.h, xRange: [0, SCENE1_KT_MAX], yRange: [0, SCENE1_U_MAX],
-      xTicks: [0, 1, 2, 3, 4, 5], yTicks: [0, 1, 2, 3, 4], xLabel: 'Temperature kT (ε)', yLabel: 'Energy per atom u (ε)'
+      x: f.x, y: f.y, width: f.w, height: f.h, xRange: [0, AXIS_KT_MAX], yRange: [0, AXIS_E_MAX],
+      xTicks: [0, 1, 2, 3, 4, 5], yTicks: [0, 1, 2, 3, 4, 5], xLabel: 'Temperature kT (ε)', yLabel: 'Energy per atom u (ε)'
     });
   }
 
@@ -1529,7 +1534,7 @@ function createScene1(svgEl) {
     kt.clear();
     if (offNote && offNote.parentNode) offNote.parentNode.removeChild(offNote);
     offNote = null;
-    kt.line(0, 0, SCENE1_U_MAX, SCENE1_U_MAX, 'classical', true);       // u = kT, as far as the energy axis goes (the frame clips it)
+    kt.line(0, 0, AXIS_E_MAX, AXIS_E_MAX, 'classical', true);       // u = kT, as far as the energy axis goes (the frame clips it)
     let drawn = 0, off = 0;
     for (const p of Array.isArray(d.points) ? d.points : []) {
       if (!p || !scene1Finite(p.u) || !scene1Finite(p.kT)) continue;
@@ -1537,11 +1542,11 @@ function createScene1(svgEl) {
       else off++;
     }
     let ring = null;
-    if (d.fit && d.fit.ready && scene1Finite(s.e)) ring = kt.marker(d.fit.kT, s.e, 'circle', 'ring now-fit', SCENE1_NOW_R);
+    if (d.fit && d.fit.ready && scene1Finite(s.e)) ring = kt.marker(d.fit.kT, s.e, 'square', 'pending now-fit', SCENE1_NOW_R);
     const top = SCENE1_LEGEND_ROWS.kt, x = SCENE1_KT.x;
     kt.legend([{ kind: 'line', cls: 'classical', dashed: true, label: 'classical, u = kT' }], x, top);
     if (drawn > 0) kt.legend([{ kind: 'marker', shape: 'square', cls: 'student', label: 'your points' }], x + SCENE1_COL2_KT, top);
-    if (ring) kt.legend([{ kind: 'marker', shape: 'circle', cls: 'ring', label: 'this measurement' }], x, top + SCENE1_ROW);
+    if (ring) kt.legend([{ kind: 'marker', shape: 'square', cls: 'pending', label: 'this measurement' }], x, top + SCENE1_ROW);
     if (off > 0) offNote = scene1Text(svgEl, x + SCENE1_COL2_KT, top + SCENE1_ROW + 5, scene1OffText(off));
   }
 
@@ -1594,7 +1599,6 @@ const SCENE2_PLOT_W = 470;
 const SCENE2_PLOT_H = 190;
 const SCENE2_PLOT1_TOP = 54;
 const SCENE2_PLOT2_TOP = 354;
-const SCENE2_T_MAX = 4;             // the plots' kT axis runs 0 to this, as the kT slider does
 const SCENE2_LEGEND_DX = 170;       // second legend column
 const SCENE2_LEGEND_ROW = 24;
 const SCENE2_STUDENT_R = 5;
@@ -1604,7 +1608,7 @@ const SCENE2_NOTE_X = 812;          // the off-plot note, right of the legend en
 // The off-plot notes: a student point outside a plot's axes is not drawn, so the plot says how many. Short, because the legend rows leave
 // about 130 units at the right: with a "your points" entry the note is "N off this plot" beside it, without one the whole sentence stands alone (from x 600, in the row's free space).
 const scene2OffShort = (n) => `${n} off this plot`;
-const scene2OffLong = (n) => `${n} of your points off this plot (kT above 4\u00a0ε)`;
+const scene2OffLong = (n) => `${n} of your points off this plot (kT above ${AXIS_KT_MAX}\u00a0ε)`;
 // The capacity plot with no heat capacity at all (no pair): why. Two recorded points are needed, at least PAIR_MIN_GAP apart in kT.
 const SCENE2_NEED_GAP = `need two points ${PAIR_GAP_TEXT} apart in kT`;
 const SCENE2_NEED_TWO = 'record 2 points in stage 1';
@@ -1619,8 +1623,8 @@ function sceneLadderY(e) {
 // element matching `sel` is painted with its `measure` at origin + pxPerUnit x the input `key`. The current-kT marker on
 // each plot follows kT along the axis; the ladder's marker follows kT up the energy scale.
 const SCENE_TRACKS = [
-  { sel: 'circle.now-e', key: 't', measure: 'cx', origin: SCENE2_PLOT_LEFT, pxPerUnit: SCENE2_PLOT_W / SCENE2_T_MAX },
-  { sel: 'circle.now-c', key: 't', measure: 'cx', origin: SCENE2_PLOT_LEFT, pxPerUnit: SCENE2_PLOT_W / SCENE2_T_MAX },
+  { sel: 'circle.now-e', key: 't', measure: 'cx', origin: SCENE2_PLOT_LEFT, pxPerUnit: SCENE2_PLOT_W / AXIS_KT_MAX },
+  { sel: 'circle.now-c', key: 't', measure: 'cx', origin: SCENE2_PLOT_LEFT, pxPerUnit: SCENE2_PLOT_W / AXIS_KT_MAX },
   { sel: 'line.ktmark', key: 't', measure: 'cy', origin: SCENE2_LADDER_Y0, pxPerUnit: -SCENE2_LADDER_STEP }
 ];
 
@@ -1684,11 +1688,11 @@ function sceneStudent(student) {
 
 function sceneEnergyPlot(svg, s, d, points) {
   const plot = createPlot(svg, {
-    x: SCENE2_PLOT_LEFT, y: SCENE2_PLOT1_TOP, width: SCENE2_PLOT_W, height: SCENE2_PLOT_H, xRange: [0, SCENE2_T_MAX], yRange: [0, 4],
-    xTicks: [0, 1, 2, 3, 4], yTicks: [0, 1, 2, 3, 4], xLabel: 'Temperature kT (ε)', yLabel: 'Average energy ⟨E⟩ (ε)'
+    x: SCENE2_PLOT_LEFT, y: SCENE2_PLOT1_TOP, width: SCENE2_PLOT_W, height: SCENE2_PLOT_H, xRange: [0, AXIS_KT_MAX], yRange: [0, AXIS_E_MAX],
+    xTicks: [0, 1, 2, 3, 4, 5], yTicks: [0, 1, 2, 3, 4, 5], xLabel: 'Temperature kT (ε)', yLabel: 'Average energy ⟨E⟩ (ε)'
   });
   plot.curve(meanEnergy, 'quantum');
-  plot.line(0, 0, SCENE2_T_MAX, SCENE2_T_MAX, 'classical', true);
+  plot.line(0, 0, AXIS_E_MAX, AXIS_E_MAX, 'classical', true);
   let drawn = 0;
   for (const p of points) if (plot.marker(p.kT, p.u, 'square', 'student', SCENE2_STUDENT_R)) drawn++;
   plot.marker(s.t, d.meanE, 'circle', 'now now-e', SCENE2_NOW_R);
@@ -1702,11 +1706,11 @@ function sceneEnergyPlot(svg, s, d, points) {
 
 function sceneCapacityPlot(svg, s, d, pairs, nPoints) {
   const plot = createPlot(svg, {
-    x: SCENE2_PLOT_LEFT, y: SCENE2_PLOT2_TOP, width: SCENE2_PLOT_W, height: SCENE2_PLOT_H, xRange: [0, SCENE2_T_MAX], yRange: [0, 1.1],
-    xTicks: [0, 1, 2, 3, 4], yTicks: [0, 0.5, 1], xLabel: 'Temperature kT (ε)', yLabel: 'Heat capacity C (k)'
+    x: SCENE2_PLOT_LEFT, y: SCENE2_PLOT2_TOP, width: SCENE2_PLOT_W, height: SCENE2_PLOT_H, xRange: [0, AXIS_KT_MAX], yRange: [0, 1.1],
+    xTicks: [0, 1, 2, 3, 4, 5], yTicks: [0, 0.5, 1], xLabel: 'Temperature kT (ε)', yLabel: 'Heat capacity C (k)'
   });
   plot.curve(heatCapacity, 'quantum');
-  plot.line(0, 1, SCENE2_T_MAX, 1, 'classical', true);
+  plot.line(0, 1, AXIS_KT_MAX, 1, 'classical', true);
   let drawn = 0;
   for (const p of pairs) if (plot.marker(p.kT, p.C, 'square', 'student', SCENE2_STUDENT_R)) drawn++;
   plot.marker(s.t, d.C, 'circle', 'now now-c', SCENE2_NOW_R);
@@ -1976,7 +1980,7 @@ function calcLines3(s, d = derive(s)) {
   const eq = `e^(${ratio})`;
   const cs = fmtFixed(d.worst.model, MOLAR_DP);
   return [
-    { key: 'bridge-c3', html: `θ = ε/k for the solid. One mole = 3 N<sub>A</sub> oscillators, so C = 3R × (stage 2's C/k), and T/θ = kT/ε` },
+    { key: 'bridge-c3', html: `Einstein temperature θ = ε/k for the solid. One mole = 3 N<sub>A</sub> oscillators, so C = 3R × (stage 2's C/k), and T/θ = kT/ε` },
     { key: 'sym-c3', html: `<span class="c-quantum"><b>Model heat capacity</b></span> of a solid: C = 3R (θ/T)² e^(θ/T) / (e^(θ/T) − 1)²` },
     { key: 'num-c3', html: `At ${unitText(ts, K)}: C = 3R (${ratio})² ${eq} / (${eq} − 1)² ${panelRel(molarC(unfmt(ts), unfmt(th)), cs)} <b>${unitText(cs, MOLAR_UNIT)}</b>` },
     { key: 'meas-c3', html: `measured: ${unitText(fmtFixed(d.worst.measured, MOLAR_DP), MOLAR_UNIT)} at ${unitText(ts, K)}` }
@@ -2033,7 +2037,7 @@ const MEASURE_SETTLING = 'Settling: waiting for a steady histogram';
 function calcLines1(s, d) {
   if (!d || !d.fit) return [];
   const lines = [
-    { key: 'sym-r', html: `<span class="c-quantum"><b>Ratio</b></span> of neighbouring levels: r = (fraction one level up) / (fraction on this level)` },
+    { key: 'sym-r', html: `<span class="c-quantum"><b>Ratio</b></span> of neighbouring levels: r = (share of atoms one level up) / (share on this level)` },
     { key: 'sym-kt', html: `<span class="c-quantum"><b>Define temperature</b></span> by r = e^(${MINUS}ε/kT), so kT = ${MINUS}ε / ln r` }
   ];
   if (!d.fit.ready) return [...lines, { key: 'num-kt', html: MEASURE_WAIT }];
@@ -2311,7 +2315,7 @@ const TABS_KEYS = { ArrowRight: 1, ArrowLeft: -1 };
 
 // s = { stage, ... } -> which tab is selected and tabbable (roving tabindex), which section shows, the calculation's
 // heading, whether the calculation is a live region (`calcLive`), whether the example link under it shows, with its address and text (stages 2 and 3), and whether the controls row may stick to the
-// bottom of the window (`stickyRow`: not on stage 1, whose row would cover the taller figure's lower plot where the window is narrow). Pure.
+// bottom of the window (`stickyRow`: on stage 2 only; stage 1's row would cover the taller figure's lower plot and stage 3's would cover the fit readout where the window is narrow). Pure.
 function tabsView(s) {
   const tabs = {}, sections = {};
   for (const n of choiceByKey('stage').values) {
@@ -2321,7 +2325,7 @@ function tabsView(s) {
   const ex = Object.hasOwn(TABS_EXAMPLE, s.stage) ? TABS_EXAMPLE[s.stage] : null;
   // calcLive: the calculation is a live region on stages 2 and 3 only; stage 1 rewrites its numbers line at every refresh of the displayed fit, which a
   // screen reader must not read out again and again.
-  return { tabs, sections, stickyRow: s.stage !== '1', calcLive: s.stage !== '1', calcTitle: TABS_CALC_TITLE[s.stage], example: ex !== null, exampleHref: ex ? ex.href : undefined, exampleText: ex ? ex.text : undefined };
+  return { tabs, sections, stickyRow: s.stage === '2', calcLive: s.stage !== '1', calcTitle: TABS_CALC_TITLE[s.stage], example: ex !== null, exampleHref: ex ? ex.href : undefined, exampleText: ex ? ex.text : undefined };
 }
 
 // A slider block is { stage, mat? } (a FIELDS entry has both): shown for its stage, and a block with a material only

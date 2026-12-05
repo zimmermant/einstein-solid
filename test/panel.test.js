@@ -131,9 +131,9 @@ test('the symbolic stage 3 line never changes with the state; its digits are the
   assert.equal(a.replace(/3R/, 'R').replace(/ − 1\)/g, ')').match(/[0-9]/g), null, a);
 });
 
-test('stage 3 bridge line, first: θ = ε/k, one mole is 3 N_A oscillators, so C = 3R × (stage 2\'s C/k) and T/θ = kT/ε; the same for every state', () => {
+test('stage 3 bridge line, first: Einstein temperature θ = ε/k, one mole is 3 N_A oscillators, so C = 3R × (stage 2\'s C/k) and T/θ = kT/ε; the same for every state', () => {
   const a = lines3(s3('d', 500))['bridge-c3'], b = lines3(s3('p', 65))['bridge-c3'];
-  assert.equal(a, 'θ = ε/k for the solid. One mole = 3 N<sub>A</sub> oscillators, so C = 3R × (stage 2\'s C/k), and T/θ = kT/ε');
+  assert.equal(a, 'Einstein temperature θ = ε/k for the solid. One mole = 3 N<sub>A</sub> oscillators, so C = 3R × (stage 2\'s C/k), and T/θ = kT/ε');
   assert.equal(a, b);
   assert.equal(calcLines3(s3('d', 500))[0].key, 'bridge-c3', 'at the top of the calculation');
   assert.deepEqual(calcLines3({ ...DEFAULTS, stage: '3', mat: 'zz' }), [], 'no material, no lines (no bridge alone)');
@@ -213,7 +213,7 @@ const dReady = () => shareDerive(settled(3, 200, 1), []);
 test('stage 1 calculation: the symbols (r from the levels, then kT from r) and, when ready, the numbers at the fitted values', () => {
   const d = dReady();
   const h = lines1(d);
-  assert.equal(h['sym-r'].replace(/<[^>]*>/g, ''), 'Ratio of neighbouring levels: r = (fraction one level up) / (fraction on this level)');
+  assert.equal(h['sym-r'].replace(/<[^>]*>/g, ''), 'Ratio of neighbouring levels: r = (share of atoms one level up) / (share on this level)');
   assert.equal(h['sym-kt'].replace(/<[^>]*>/g, ''), 'Define temperature by r = e^(−ε/kT), so kT = −ε / ln r');
   const r = ratioText(d.fit.r), kT = d.fit.kT.toFixed(KT1_DP);
   assert.equal(RATIO_DP, 3);
@@ -266,4 +266,12 @@ test('measureText: settling is a fragment with no number; ready is a short fragm
   assert.equal(t, `Each step up multiplies by r = ${ratioText(d.fit.r)}. Define kT by r = e^(−ε/kT): kT = ${d.fit.kT.toFixed(2)}\u00a0ε`);
   assert.ok(t.length < 90, `${t.length} characters: two short fragments`);
   assert.equal(measureText(d, true), `${t}. Point recorded.`);
+});
+
+test('the Einstein temperature is introduced once per stage 3 view, as "Einstein temperature θ", and written θ everywhere else (no θ_E, θ<sub>E</sub>, "theta")', () => {
+  for (const s of [s3('d', 500), s3('c', 240), { ...s3('d', 500), all: '1' }]) {
+    const html = calcLines3(s).map(l => l.html).join('\n');
+    assert.equal((html.match(/Einstein temperature θ/g) || []).length, 1, 'introduced once in the calculation');
+    assert.ok(!/θ_E|θ<sub>|θE|Θ/.test(html) && !/theta/i.test(html), html);
+  }
 });

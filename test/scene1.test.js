@@ -119,31 +119,33 @@ test('the histogram: 13 bars (now) and 13 dots (running average) at n = 0..12, h
   assert.ok(d.fractionsNow[0] > 0.3 && d.fractionsAvg[0] > 0.3, 'at u = 1 about half the atoms hold nothing');
 });
 
-test('the linear axis maximum is a fixed 1 at every energy (no closed form in the presentation); bars never leave the frame', () => {
+test('the linear axis maximum is a fixed 100 percent at every energy (no closed form in the presentation); bars never leave the frame', () => {
   assert.equal(scene1Module.scene1YMax, undefined, 'the energy-dependent maximum is gone');
   for (const u of [0.05, 0.5, 1, 2, 4]) {
     const { svg } = drawn(u);
     const f = frameOf(plots(svg)[0]);
     for (const b of bars(svg)) assert.ok(Number(b.attrs.y) >= Number(f.attrs.y) - 0.01 && Number(b.attrs.height) <= Number(f.attrs.height) + 0.01, `u = ${u}`);
-    assert.ok(texts(svg).includes('1') && texts(svg).includes('0.8'), `u = ${u}: the axis reads 0 to 1`);
-    assert.ok(!texts(svg).includes('0.5') || texts(svg).includes('0.8'), 'never the 0 to 0.5 axis');
+    const ticks = svg.children.filter(n => n.tag === 'text' && Number(n.attrs.x) === 462 && Number(n.attrs.y) < 250).map(n => n.textContent);
+    assert.deepEqual(ticks, ['0', '20', '40', '60', '80', '100'], `u = ${u}: the axis reads 0 to 100 percent`);
   }
   const here = dirname(fileURLToPath(import.meta.url));
   const src = readFileSync(join(here, '..', 'src', 'scene1.js'), 'utf8').replace(/\/\/.*$/gm, '');
   assert.ok(!/1 \/ \(1 \+|1\.2 \/|1 \+ u/.test(src), 'no 1/(1+u) anywhere in the stage 1 figure code');
 });
 
-test('the log scale: a bar of zero fraction has no height, a dot of zero is hidden, and what is drawn is on a log axis from 0.001 to 1', () => {
+test('the log scale: a bar of zero fraction has no height, a dot of zero is hidden, and what is drawn is on a log axis from 0.1 to 100 percent (ticks 0.1, 1, 10, 100)', () => {
   const { svg, d } = drawn(0.05, { over: { scale: 'log' } });
   const zero = d.fractionsNow.findIndex(v => v === 0);
   assert.ok(zero > 0, 'at u = 0.05 the high levels are empty');
   assert.equal(Number(bars(svg)[zero].attrs.height), 0);
   assert.ok(dots(svg).some(c => c.attrs.visibility === 'hidden'), 'an unseen level has no dot');
-  assert.equal(bars(svg).filter(b => Number(b.attrs.height) > 0).length, d.fractionsNow.filter(v => v >= 0.001).length);
+  assert.equal(bars(svg).filter(b => Number(b.attrs.height) > 0).length, d.fractionsNow.filter(v => v >= 0.001).length, 'the same data range as before: 0.1 percent up');
   const f = frameOf(plots(svg)[0]), h = Number(f.attrs.height);
   const n0 = bars(svg)[0];
   assert.ok(Math.abs(Number(n0.attrs.height) / h - (Math.log10(d.fractionsNow[0]) + 3) / 3) < 0.006);
-  assert.deepEqual(texts(svg).filter(t => ['0.001', '0.01'].includes(t)), ['0.001', '0.01']);
+  const ticks = svg.children.filter(n => n.tag === 'text' && Number(n.attrs.x) === 462 && Number(n.attrs.y) < 250).map(n => n.textContent);
+  assert.deepEqual(ticks, ['0.1', '1', '10', '100'], 'log ticks in percent');
+  assert.ok(!texts(svg).some(t => t === '0.001' || t === '0.01'), 'no fraction ticks');
 });
 
 test('the fit line shows only when the fit is ready, and in the log view it is straight (one ratio per step)', () => {
@@ -168,11 +170,11 @@ test('changing the scale rebuilds the histogram axes once; the grid, bars and do
   assert.equal(bars(svg).length, 13);
   assert.equal(groups(svg, 'hist').length, 1);
   assert.equal(plots(svg).length, 2, 'two plots, not three');
-  assert.ok(texts(svg).includes('0.001'));
+  assert.ok(texts(svg).includes('0.1'));
   const s3 = state(1);
   scene.render(s3, derive(s3, { snapshot: snap, points: [] }), snap);
-  assert.ok(!texts(svg).includes('0.001'));
-  assert.equal(texts(svg).filter(t => t === 'Fraction of atoms').length, 1, 'no axis title left behind by the earlier scale');
+  assert.ok(!texts(svg).includes('0.1'));
+  assert.equal(texts(svg).filter(t => t === 'Percent of atoms').length, 1, 'no axis title left behind by the earlier scale');
 });
 
 test('the energy-against-kT plot: the classical line, your points as squares at (kT, u), a hollow marker at (kT, u) when the fit is ready; NO quantized curve', () => {
@@ -184,13 +186,15 @@ test('the energy-against-kT plot: the classical line, your points as squares at 
   assert.equal(sq.length, 2);
   sq.forEach((r, i) => {
     assert.ok(Math.abs(Number(r.attrs.x) + Number(r.attrs.width) / 2 - (fx + pts[i].kT / 5 * fw)) < 0.02, 'x is kT');
-    assert.ok(Math.abs(Number(r.attrs.y) + Number(r.attrs.height) / 2 - (fy + fh - pts[i].u / 4 * fh)) < 0.02, 'y is u');
+    assert.ok(Math.abs(Number(r.attrs.y) + Number(r.attrs.height) / 2 - (fy + fh - pts[i].u / 5 * fh)) < 0.02, 'y is u');
   });
-  const ring = p.children.filter(n => n.tag === 'circle' && cls(n).includes('now-fit'));
-  assert.equal(ring.length, 1);
-  assert.ok(Math.abs(Number(ring[0].attrs.cx) - (fx + d.fit.kT / 5 * fw)) < 0.02);
-  assert.ok(Math.abs(Number(ring[0].attrs.cy) - (fy + fh - s.e / 4 * fh)) < 0.02);
-  assert.ok(cls(ring[0]).includes('ring'), 'hollow: the ring style');
+  const ring = p.children.filter(n => n.tag === 'rect' && cls(n).includes('now-fit'));
+  assert.equal(ring.length, 1, 'the measurement not yet recorded is ONE square');
+  const mid = (n) => [Number(n.attrs.x) + Number(n.attrs.width) / 2, Number(n.attrs.y) + Number(n.attrs.height) / 2];
+  assert.ok(Math.abs(mid(ring[0])[0] - (fx + d.fit.kT / 5 * fw)) < 0.02);
+  assert.ok(Math.abs(mid(ring[0])[1] - (fy + fh - s.e / 5 * fh)) < 0.02);
+  assert.ok(cls(ring[0]).includes('pending'), 'hollow: the not-yet-recorded style');
+  assert.ok(!cls(ring[0]).includes('ring') && !cls(ring[0]).includes('student'), 'neither the stage 3 ring nor a recorded (filled) point');
   const lines = p.children.filter(n => cls(n).includes('classical'));
   assert.equal(lines.length, 1);
   assert.ok(lines[0].attrs['stroke-dasharray']);
@@ -240,32 +244,33 @@ test('stage 1 has no theory in it: scene1.js does not touch the closed forms, an
 });
 
 test('SCENE1_TRACKS: the hollow marker stands at the height of the state\'s energy per atom whenever the fit is ready, at u = 4 too (the measured kT is on the 0 to 5 axis)', () => {
-  const t = SCENE1_TRACKS.find(x => x.sel === 'circle.now-fit');
+  const t = SCENE1_TRACKS.find(x => x.sel === 'rect.now-fit');
   assert.equal(t.measure, 'cy');
   for (const u of [0.05, 1, 3, 4]) {
     const { svg, d } = drawn(u);
     assert.equal(d.fit.ready, true);
     const ring = plots(svg)[1].children.find(n => cls(n).includes('now-fit'));
     assert.ok(ring, `u = ${u}: drawn (kT = ${d.fit.kT})`);
-    assert.ok(Math.abs(Number(ring.attrs.cy) - t.want({ e: u, ready: true })) < 0.02, `u = ${u}`);
+    assert.ok(Math.abs(Number(ring.attrs.y) + Number(ring.attrs.height) / 2 - t.want({ e: u, ready: true })) < 0.02, `u = ${u}`);
   }
   const hot = drawn(4);
   assert.ok(hot.d.fit.kT > 4 && hot.d.fit.kT < 5, `kT = ${hot.d.fit.kT}`);
   assert.ok(!texts(hot.svg).some(x => /off (the|this) plot/i.test(x)), 'nothing to say: the marker is on the plot');
-  assert.equal(t.want({ e: 4, ready: true }), 544 - 190);
+  assert.equal(t.want({ e: 4, ready: true }), 544 - 4 / 5 * 190, 'energy axis 0 to 5');
   assert.equal(t.want({ e: 1, ready: false }), null);
 });
 
-test('the kT axis runs 0 to 5 epsilon and the energy axis 0 to 4: ticks, the classical line to the top, squares at kT / 5', () => {
+test('the kT axis and the energy axis both run 0 to 5 epsilon (as on stage 2): ticks, the classical line corner to corner, squares at kT / 5 and u / 5', () => {
   const { svg } = drawn(1);
   const labels = texts(svg).filter(t => /^[0-5]$/.test(t));
   assert.ok(['0', '1', '2', '3', '4', '5'].every(t => labels.includes(t)), `ticks ${labels}`);
+  assert.ok(svg.children.some(n => n.tag === 'text' && n.textContent === '5' && Number(n.attrs.x) === 462 && Number(n.attrs.y) > 354 && Number(n.attrs.y) < 549), 'a y tick 5 on the energy plot');
   const p = plots(svg)[1], f = frameOf(p);
   const line = p.children.find(n => cls(n).includes('classical'));
   const fh = Number(f.attrs.height), fw = Number(f.attrs.width);
   assert.ok(Math.abs(Number(line.attrs.y1) - (Number(f.attrs.y) + fh)) < 0.02, 'starts at the origin');
-  assert.ok(Math.abs(Number(line.attrs.y2) - Number(f.attrs.y)) < 0.02, 'reaches the top of the 0 to 4 energy axis');
-  assert.ok(Math.abs(Number(line.attrs.x2) - (Number(f.attrs.x) + 4 / 5 * fw)) < 0.02, 'at kT = 4 of the 0 to 5 axis');
+  assert.ok(Math.abs(Number(line.attrs.y2) - Number(f.attrs.y)) < 0.02, 'reaches the top of the 0 to 5 energy axis');
+  assert.ok(Math.abs(Number(line.attrs.x2) - (Number(f.attrs.x) + fw)) < 0.02, 'at kT = 5, the right edge: the same corner');
 });
 
 test('a recorded point outside the axes is counted in ONE note beside the plot\'s legend ("N of your points off this plot"), and only then; a point inside makes no note', () => {
@@ -289,4 +294,52 @@ test('the figure carries no per-render growth: ten renders leave the same number
   const n = svg.children.length;
   for (let i = 0; i < 10; i++) scene.render(s, d, snap);
   assert.equal(svg.children.length, n);
+});
+
+test('the histogram axis says "Percent of atoms" on both scales, never "Fraction"', () => {
+  for (const scale of ['linear', 'log']) {
+    const { svg } = drawn(1, { over: { scale } });
+    assert.equal(texts(svg).filter(t => t === 'Percent of atoms').length, 1, scale);
+    assert.ok(!texts(svg).some(t => /fraction/i.test(t)), scale);
+  }
+});
+
+test('the fitted line stands at the fitted share in percent: at n = 0 it is n0 / (sweeps x 400) of the atoms, on the linear and the log axis', () => {
+  for (const scale of ['linear', 'log']) {
+    const { svg, d, snap } = drawn(1, { over: { scale } });
+    assert.equal(d.fit.ready, true);
+    const f = frameOf(plots(svg)[0]), top = Number(f.attrs.y), h = Number(f.attrs.height);
+    const pct = 100 * d.fit.n0 / (snap.accSweeps * 400);
+    const want = scale === 'log' ? top + h - Math.log10(pct / 0.1) / 3 * h : top + h - pct / 100 * h;
+    const y0 = Number(fitLine(svg).attrs.d.match(/^M[-\d.]+ ([-\d.]+)/)[1]);
+    assert.ok(Math.abs(y0 - want) < 0.05, `${scale}: ${y0} vs ${want}`);
+  }
+});
+
+test('stage 1 draws the current measurement as a HOLLOW SQUARE in the size family of "your points" (filled = recorded, hollow = not yet), never as the stage 3 ring; the legend swatch matches', () => {
+  const { svg } = drawn(1, { points: [{ u: 1, kT: 1.4 }] });
+  const p = plots(svg)[1];
+  const now = p.children.find(n => cls(n).includes('now-fit'));
+  const rec = p.children.find(n => cls(n).includes('student'));
+  assert.equal(now.tag, 'rect');
+  assert.equal(rec.tag, 'rect');
+  assert.ok(Number(now.attrs.width) >= Number(rec.attrs.width) && Number(now.attrs.width) <= Number(rec.attrs.width) + 4, 'a little larger than a recorded square, so a recorded one under it still shows');
+  const all = [];
+  const walk = (n) => { all.push(n); n.children.forEach(walk); };
+  walk(svg);
+  assert.ok(!all.some(n => cls(n).includes('ring')), 'no ring anywhere in stage 1: the ring means "largest miss" on stage 3');
+  const sw = all.filter(n => cls(n).includes('pending') && n !== now);
+  assert.equal(sw.length, 1, 'one legend swatch');
+  assert.equal(sw[0].tag, 'rect', 'a square swatch');
+  assert.ok(texts(svg).includes('this measurement'), 'the legend text is unchanged');
+});
+
+test('stylesheet: .pending markers are hollow (fill none, so they differ from the filled recorded squares without colour) and drawn in the recorded squares\' green', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'styles.css'), 'utf8');
+  const rule = /\.plot \.marker\.pending, \.legend \.marker\.pending \{([^}]*)\}/.exec(css);
+  assert.ok(rule, 'a rule for .marker.pending in the plot and in the legend');
+  assert.match(rule[1], /fill: none;/);
+  const student = /\.plot \.marker\.student, \.legend \.marker\.student \{[^}]*fill: (#[0-9a-f]{6});/.exec(css)[1];
+  assert.match(rule[1], new RegExp(`stroke: ${student};`), 'same colour as the recorded squares');
+  assert.match(rule[1], /stroke-width: [3-9]/, 'a thick outline');
 });

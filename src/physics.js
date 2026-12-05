@@ -16,6 +16,9 @@ export const PAIR_GAP_TEXT = unitText(fmtFixed(PAIR_MIN_GAP, 2), 'ε');   // the
 export const PERCENT_DP = 1;        // decimals printed for a level's chance, in percent
 export const MOLAR_DP = 2;          // decimals printed for a molar heat capacity and for the fit's typical miss, in J/(mol K)
 export const MOLAR_UNIT = 'J/(mol·K)';   // the unit of every molar heat capacity of stage 3
+// The kT and energy axes of the energy plots of stages 1 and 2 (the one place they are set): 0 to 5 epsilon on both, so a point reads the same on either stage.
+export const AXIS_KT_MAX = 5;
+export const AXIS_E_MAX = 5;
 export const SHARE_BINS = 13;       // the histogram shows n = 0 .. 12 units held
 export const SHARE_REFRESH_SWEEPS = 10;   // once the fit is ready, the figure's numbers (panel, readout, ring) follow it every this many sampled sweeps, not every frame
 // Sweeps until the first fit of THIS measurement: its burn-in, then the sampled sweeps a fit needs (both from the snapshot: they grow with u).
