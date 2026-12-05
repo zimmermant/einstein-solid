@@ -100,3 +100,25 @@ test('record ignores non-finite u or kT without notifying', () => {
   assert.deepEqual(p.list(), []);
   assert.equal(n, 0);
 });
+
+test('each pair carries the two points it was made from, lo (lower kT) and hi, with C the slope between them and kT their midpoint', () => {
+  const out = pairCapacities(L);
+  assert.deepEqual(out.pairs.map(p => [p.lo, p.hi]), [[L[0], L[2]], [L[2], L[3]], [L[3], L[4]]]);
+  for (const p of out.pairs) {
+    assert.ok(p.lo.kT < p.hi.kT);
+    close(p.kT, (p.lo.kT + p.hi.kT) / 2, 1e-12);
+    close(p.C, (p.hi.u - p.lo.u) / (p.hi.kT - p.lo.kT), 1e-12);
+  }
+  // noisy input in the wrong order: lo is still the lower kT, not the lower u
+  const [q] = pairCapacities([{ u: 3, kT: 1.0 }, { u: 2, kT: 0.5 }]).pairs;
+  assert.deepEqual([q.lo, q.hi], [{ u: 2, kT: 0.5 }, { u: 3, kT: 1.0 }]);
+});
+
+test('a pair\'s lo and hi are its own copies: changing one leaves the next pair\'s (which starts at the same point) and the input list alone', () => {
+  const list = [{ u: 1, kT: 1 }, { u: 2, kT: 2 }, { u: 3, kT: 3 }];
+  const [a, b] = pairCapacities(list).pairs;
+  assert.deepEqual([a.hi, b.lo], [{ u: 2, kT: 2 }, { u: 2, kT: 2 }]);
+  a.hi.kT = 99; a.lo.u = 99;
+  assert.deepEqual(b.lo, { u: 2, kT: 2 });
+  assert.deepEqual(list, [{ u: 1, kT: 1 }, { u: 2, kT: 2 }, { u: 3, kT: 3 }]);
+});

@@ -297,3 +297,10 @@ test('one name for the Einstein temperature: plain θ in every file a student ca
     assert.ok(!/θ_E|θ<sub>|θE|Θ/.test(readme) && !/theta/i.test(readme), 'README');
   }
 });
+
+test('the stage 2 figure label says what a heat-capacity square is: a slope between neighbouring recorded points, drawn midway; and it names the chord', () => {
+  const m = html.match(/<svg id="fig-2" viewBox="0 0 960 600" role="img" aria-label="([^"]*)"><\/svg>/);
+  assert.ok(m, 'fig-2 with its label');
+  assert.ok(m[1].includes('Heat capacity squares are slopes between neighbouring recorded points, drawn midway.'), m[1]);
+  assert.ok(m[1].includes('a line joins the two points'), 'the chord on the energy plot');
+});

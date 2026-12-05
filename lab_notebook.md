@@ -1,5 +1,30 @@
 # Lab notebook: Einstein solid simulation
 
+## 2026-12-05 (stage 2: show which pair each heat-capacity square comes from)
+
+**Summary.** The instructor read the bottom plot's squares on stage 2 as the recorded points and thought the two plots disagreed. They do not: the top plot draws the points (kT, u); the bottom draws C = du/dkT for each pair of neighbouring points, at the pair's midpoint kT (points closer than 0.15 epsilon in kT are skipped; a noisy pair above 1.1 k is off the plot). Checked with the worksheet's seven u values, noise-free: the six pair values match the curve within 0.01 k. Commit 1a6fbcf makes the picture say so. NOT yet merged to main or published.
+
+**Decisions.**
+- Pairs carry their two points (`lo`, `hi`). Top plot: a thin green chord joins each pair, with an open circle at its midpoint; the bottom square sits directly below that circle (same kT axis).
+- Bottom legend: "slope of each pair" ("slope between two points" did not fit beside the off-plot note). Top plot: "pair used below" on the x-axis label's line, right of the label (no room in the legend rows), only when a chord is drawn.
+- No hover behaviour: static cues only.
+
+**Checks.** Suite 493 tests, 485 pass, 0 fail, 8 skipped; build exit 0 (148,115 bytes); `--dry` exit 0 (516 rows); 17 new rows each caught with `--only`. Browser, local page: 1280x720 all stages with points 0 violations, fits; 800x750 stage 2 with points 0 violations, overlap 0. With seven recorded points: 6 chords, 6 midpoint marks, 6 squares below them; "pair used below" ends 15 px inside the figure's right edge.
+
+**Open / next.** Ask before republishing. The chords lie almost on the quantized curve (they are its secants), so they are subtle; the midpoint circles carry the cue. The full strict audit running today covers the paused-start code (source ecce0f0), not this change.
+
+## 2026-12-05 (starts paused; answer key; republished)
+
+**Summary.** On the instructor's request: stage 1 now loads paused (1adbdb8: `paused = true` in `src/app.js`; the template's first paint says "Run"); an answer key was written for the worksheet; the page was republished (public commit cbf8f78, source ecce0f0, guarded method, no deletions). Live: https://zimmermant.github.io/einstein-solid/dist/einstein_solid.html
+
+**Decisions.**
+- Paused applies to the first load only. Moving the u slider or pressing Restart before the first Run stays paused; after Run everything behaves as before. The reduced-motion check was removed as redundant (every load is paused).
+- The worksheet and the answer key stay local (instructor decision). `.gitattributes` marks them `export-ignore`, so `git archive` (the publish export) leaves them out even though they are on `main`. Checked: neither is in the export or the public repo.
+
+**Checks.** Suite 483 tests, 475 pass, 0 fail, 8 skipped; build exit 0 (146,138 bytes); `--dry` exit 0 (499 rows); the 5 new rows each caught with `--only`. Local page in a browser at 1280x720 and 800x750, stages 1, 2, 3 with points: 0 violations, loads showing "Run". Live file byte-identical; on the live page the button reads Run on load and Pause after a click; no console errors.
+
+**Open / next.** While paused before the first Run the progress text reads "settling 0 of 60" (true, but may look stuck; clearer copy would be a one-line change). The full strict audit has not been re-run since this change. Not tried: Firefox, Safari, a real Canvas frame, animation smoothness.
+
 ## 2026-12-05 (full strict audit after the consistency fixes; student worksheet)
 
 **Summary.** `tools/mutations.mjs --coverage --strict` re-run on the published code (source a27acfe): exit 0, all 494 rows caught, 479 of 479 tests failed by at least one row. This closes the "audit not re-run" item of the entry below. Added `student_worksheet.md` (instructions and 30 questions over the three stages, no stat mech assumed, links to the live page).

@@ -191,11 +191,11 @@ test('stage 2: your points are squares at (kT, u) with a "your points" legend; z
   two.app.points.record(0.5, 0.7);
   assert.equal(squares(two.els['fig-2']).length, 1);
   assert.ok(two.els['fig-2'].children.some(n => n.textContent === 'your points'));
-  assert.ok(!two.els['fig-2'].children.some(n => n.textContent === 'from your points'), 'one point, no pair');
+  assert.ok(!two.els['fig-2'].children.some(n => n.textContent === 'slope of each pair'), 'one point, no pair');
   noNaN(two.els['fig-2']);
   two.app.points.record(1, 1.4);
   assert.equal(squares(two.els['fig-2']).length, 3, 'two points and one pair');
-  assert.ok(two.els['fig-2'].children.some(n => n.textContent === 'from your points'));
+  assert.ok(two.els['fig-2'].children.some(n => n.textContent === 'slope of each pair'));
   noNaN(two.els['fig-2']);
   two.app.points.clear();
   assert.equal(squares(two.els['fig-2']).length, 0);

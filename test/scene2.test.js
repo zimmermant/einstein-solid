@@ -97,7 +97,7 @@ test('no student points: no squares anywhere, and no "your points" legend', () =
   for (const student of [undefined, null, {}, { points: [], pairs: [] }]) {
     const svg = draw({ t: 1 }, student);
     for (const p of plotGroups(svg)) assert.equal(p.children.filter(n => n.tag === 'rect' && cls(n).includes('student')).length, 0);
-    assert.ok(!texts(svg).some(n => /your points|from your points/.test(n.textContent)));
+    assert.ok(!texts(svg).some(n => /your points|slope of each pair/.test(n.textContent)));
   }
 });
 
@@ -116,7 +116,7 @@ test('student points are squares at (kT, u) on the average-energy plot, pairs sq
   assert.ok(Math.abs(qx - (470 + 1.5 * 470 / 5)) < 0.01);
   assert.ok(Math.abs(qy - (354 + 190 - 0.7 / 1.1 * 190)) < 0.01);
   const labels = texts(svg).map(n => n.textContent);
-  assert.ok(labels.includes('your points') && labels.includes('from your points'));
+  assert.ok(labels.includes('your points') && labels.includes('slope of each pair'));
 });
 
 test('render replaces the figure: no stale elements after a second render', () => {
@@ -154,10 +154,10 @@ test('the student argument is validated: malformed or missing is none; nothing b
 
 test('the "your points" legend entries appear only for squares that are drawn (a point beyond kT = 5 is not drawn, and is no legend entry)', () => {
   const off = draw({ t: 1 }, { points: [{ u: 4, kT: 5.4 }], pairs: [{ kT: 1, C: 5 }] });
-  assert.ok(!texts(off).some(n => n.textContent === 'your points' || n.textContent === 'from your points'));
+  assert.ok(!texts(off).some(n => n.textContent === 'your points' || n.textContent === 'slope of each pair'));
   const on = draw({ t: 1 }, { points: [{ u: 4, kT: 4.4 }, { u: 1, kT: 1.4 }], pairs: [] });
   assert.ok(texts(on).some(n => n.textContent === 'your points'));
-  assert.ok(!texts(on).some(n => n.textContent === 'from your points'));
+  assert.ok(!texts(on).some(n => n.textContent === 'slope of each pair'));
 });
 
 test('student squares outside a plot\'s axes are not silent: each plot says how many it left out, only when it left some out, beside its legend', () => {
@@ -170,7 +170,7 @@ test('student squares outside a plot\'s axes are not silent: each plot says how 
   assert.deepEqual(notes.map(n => Number(n.attrs.x)), [812, 812]);
   assert.ok(Number(notes[0].attrs.y) > 14 && Number(notes[0].attrs.y) < 54, 'beside the energy plot\'s second legend row');
   assert.ok(Number(notes[1].attrs.y) > 314 && Number(notes[1].attrs.y) < 354, 'beside the capacity plot\'s second legend row');
-  assert.ok(texts(some).some(n => n.textContent === 'your points') && texts(some).some(n => n.textContent === 'from your points'));
+  assert.ok(texts(some).some(n => n.textContent === 'your points') && texts(some).some(n => n.textContent === 'slope of each pair'));
   // nothing drawn at all: no legend entry, the whole sentence stands in its place
   const all = draw({ t: 1 }, { points: [{ u: 4, kT: 5.4 }], pairs: [{ kT: 1, C: 5 }, { kT: 2, C: 5 }] });
   const long = texts(all).filter(n => /off this plot/.test(n.textContent)).map(n => n.textContent);
@@ -209,7 +209,7 @@ test('capacity plot, no pair: 0 or 1 recorded points ask for 2 in stage 1; 2 or 
   assert.deepEqual(say({ points: [{ u: 1, kT: 1.4 }, { u: 4, kT: 5.4 }], pairs: [{ kT: 5.5, C: 0.5 }] }), []);
 });
 
-test('the capacity plot\'s reason sits beside its legend (in the row of the "from your points" entry), right of the "current kT" entry, inside the figure', () => {
+test('the capacity plot\'s reason sits beside its legend (in the row of the "slope of each pair" entry), right of the "current kT" entry, inside the figure', () => {
   for (const student of [undefined, { points: [{ u: 1, kT: 1.4 }, { u: 1.05, kT: 1.45 }], pairs: [] }]) {
     const n = texts(draw({ t: 1 }, student)).find(x => x.textContent === SCENE2_NEED_TWO || x.textContent === SCENE2_NEED_GAP);
     assert.equal(Number(n.attrs.x), 600);
@@ -275,4 +275,125 @@ test('stages 1 and 2 draw the same kT and energy axes: one (kT, u) point lands a
   assert.ok(Math.abs(a[0] - b[0]) < 1e-3 && Math.abs(a[1] - b[1]) < 1e-3, `${a} vs ${b}`);
   const tickTexts = (svg) => svg.children.filter(n => n.tag === 'text' && /^[0-5]$/.test(n.textContent) && Number(n.attrs.y) > 0).length;
   assert.ok(tickTexts(svg1) >= 12 && tickTexts(svg2) >= 12);
+});
+
+// ---- the chord: the picture says which two points each heat-capacity square comes from (2026-12-05) ----------------------------------
+import { pairCapacities } from '../src/points.js';
+
+const P2 = [{ u: 0.5, kT: 0.8 }, { u: 2, kT: 2.2 }, { u: 3, kT: 3.4 }];
+const withPairs = (points) => ({ points, pairs: pairCapacities(points).pairs });
+const sqOf = (p) => p.children.filter(n => n.tag === 'rect' && cls(n).includes('student'));
+const centreX = (n) => Number(n.attrs.x) + Number(n.attrs.width) / 2;
+const centreY = (n) => Number(n.attrs.y) + Number(n.attrs.height) / 2;
+const chordsOf = (p) => p.children.filter(n => n.tag === 'line' && cls(n).includes('chord'));
+const midsOf = (p) => p.children.filter(n => n.tag === 'circle' && cls(n).includes('chord-mid'));
+
+test('the energy plot draws one chord (a straight segment lo to hi) and one midpoint mark per pair, inside its own plot group', () => {
+  const svg = draw({ t: 1 }, withPairs(P2));
+  const [p1, p2] = plotGroups(svg);
+  assert.equal(chordsOf(p1).length, 2);
+  assert.equal(midsOf(p1).length, 2);
+  assert.equal(chordsOf(p2).length + midsOf(p2).length, 0, 'nothing on the capacity plot');
+  assert.equal(svg.children.filter(n => n.tag === 'line' && cls(n).includes('chord')).length, 0, 'none outside the plot group');
+  const [c] = chordsOf(p1);
+  assert.ok(Math.abs(Number(c.attrs.x1) - (470 + 0.8 * 94)) < 0.01 && Math.abs(Number(c.attrs.y1) - (244 - 0.5 / 5 * 190)) < 0.01, 'starts at the lower point');
+  assert.ok(Math.abs(Number(c.attrs.x2) - (470 + 2.2 * 94)) < 0.01 && Math.abs(Number(c.attrs.y2) - (244 - 2 / 5 * 190)) < 0.01, 'ends at the upper point');
+  const [m] = midsOf(p1);
+  assert.ok(Math.abs(Number(m.attrs.cx) - (470 + 1.5 * 94)) < 0.01 && Math.abs(Number(m.attrs.cy) - (244 - 1.25 / 5 * 190)) < 0.01, 'at the middle of the chord');
+});
+
+test('each chord is drawn under the recorded squares, and its midpoint mark sits directly above its heat-capacity square (same x on the shared kT axis)', () => {
+  const svg = draw({ t: 1 }, withPairs(P2));
+  const [p1, p2] = plotGroups(svg);
+  const order = p1.children;
+  const lastChord = Math.max(...chordsOf(p1).map(n => order.indexOf(n)));
+  const firstSquare = Math.min(...sqOf(p1).map(n => order.indexOf(n)));
+  assert.ok(lastChord < firstSquare, 'chords first, squares on top');
+  const mids = midsOf(p1).map(n => Number(n.attrs.cx)).sort((a, b) => a - b);
+  const caps = sqOf(p2).map(centreX).sort((a, b) => a - b);
+  assert.equal(mids.length, 2);
+  assert.equal(caps.length, 2);
+  for (let i = 0; i < 2; i++) assert.ok(Math.abs(mids[i] - caps[i]) < 0.01, `pair ${i}: ${mids[i]} vs ${caps[i]}`);
+});
+
+test('no chord with zero or one point, or when the points are too close in kT to pair', () => {
+  for (const points of [[], [P2[0]], [{ u: 1, kT: 1.4 }, { u: 1.05, kT: 1.45 }]]) {
+    const svg = draw({ t: 1 }, withPairs(points));
+    for (const p of plotGroups(svg)) assert.equal(chordsOf(p).length + midsOf(p).length, 0, JSON.stringify(points));
+    assert.ok(!texts(svg).some(n => n.textContent === 'pair used below'));
+  }
+});
+
+test('a chord that leaves the axes is clipped to the frame; a midpoint beyond them is not drawn; a chord wholly outside is not drawn (and no NaN)', () => {
+  const pair = (lo, hi) => ({ kT: (lo.kT + hi.kT) / 2, C: (hi.u - lo.u) / (hi.kT - lo.kT), lo, hi });
+  const half = pair({ u: 4, kT: 4 }, { u: 4.5, kT: 5.6 });          // midpoint kT 4.8 inside, upper point beyond kT 5
+  const mid = pair({ u: 4, kT: 4.9 }, { u: 4.5, kT: 6.5 });         // midpoint kT 5.7 beyond the axis
+  const out = pair({ u: 7, kT: 5.5 }, { u: 8, kT: 6.5 });           // everything beyond
+  const above = pair({ u: 3, kT: 1 }, { u: 6.4, kT: 2 });           // upper point above u = 5, midpoint u = 4.7 on the plot
+  const svg = draw({ t: 1 }, { points: [], pairs: [half, mid, out, above] });
+  const [p1] = plotGroups(svg);
+  assert.equal(chordsOf(p1).length, 3, 'half, mid and above reach into the frame; out does not');
+  for (const c of chordsOf(p1)) {
+    for (const k of ['x1', 'x2']) assert.ok(Number(c.attrs[k]) >= 470 - 0.01 && Number(c.attrs[k]) <= 940 + 0.01, `${k} ${c.attrs[k]}`);
+    for (const k of ['y1', 'y2']) assert.ok(Number(c.attrs[k]) >= 54 - 0.01 && Number(c.attrs[k]) <= 244 + 0.01, `${k} ${c.attrs[k]}`);
+  }
+  assert.equal(midsOf(p1).length, 2, 'half and above have their midpoint on the plot; mid and out do not');
+  const all = [];
+  const walk = (n) => { all.push(n); n.children.forEach(walk); };
+  walk(svg);
+  for (const n of all) for (const [k, v] of Object.entries(n.attrs)) assert.ok(!/NaN|Infinity|undefined/.test(v), `${n.tag} ${k}="${v}"`);
+});
+
+test('bad student input: pairs without lo and hi, or with NaN or non-numbers in them, still draw their squares but no chord and no midpoint mark, and no NaN appears', () => {
+  const bad = [
+    { kT: 1.5, C: 0.7 },
+    { kT: 1.5, C: 0.7, lo: { u: 1, kT: 1 } },
+    { kT: 1.5, C: 0.7, hi: { u: 1, kT: 2 } },
+    { kT: 1.5, C: 0.7, lo: { u: NaN, kT: 1 }, hi: { u: 2, kT: 2 } },
+    { kT: 1.5, C: 0.7, lo: { u: 1, kT: 1 }, hi: { u: 2, kT: Infinity } },
+    { kT: 1.5, C: 0.7, lo: { u: '0', kT: 1 }, hi: { u: '1', kT: 2 } },    // strings would concatenate into a midpoint of 0.5
+    { kT: 1.5, C: 0.7, lo: null, hi: 5 },
+    { kT: 1.5, C: 0.7, lo: [], hi: 'x' }
+  ];
+  const svg = draw({ t: 1 }, { points: [], pairs: bad });
+  const [p1, p2] = plotGroups(svg);
+  assert.equal(sqOf(p2).length, bad.length, 'every pair is still a square on the capacity plot');
+  assert.equal(chordsOf(p1).length + midsOf(p1).length, 0);
+  assert.ok(!texts(svg).some(n => n.textContent === 'pair used below'));
+  const all = [];
+  const walk = (n) => { all.push(n); n.children.forEach(walk); };
+  walk(svg);
+  for (const n of all) for (const [k, v] of Object.entries(n.attrs)) assert.ok(!/NaN|Infinity|undefined/.test(v), `${n.tag} ${k}="${v}"`);
+  // a good pair among the bad ones is still drawn
+  const mixed = draw({ t: 1 }, { points: [], pairs: [bad[0], { kT: 1.5, C: 0.7, lo: { u: 1, kT: 1 }, hi: { u: 2, kT: 2 } }] });
+  assert.equal(chordsOf(plotGroups(mixed)[0]).length, 1);
+});
+
+test('legends: the capacity squares are "slope of each pair"; the chord entry "pair used below" appears under the energy plot only while a chord is drawn', () => {
+  const on = draw({ t: 1 }, withPairs(P2));
+  const labels = texts(on).map(n => n.textContent);
+  assert.ok(labels.includes('slope of each pair'));
+  assert.ok(!labels.includes('from your points'));
+  assert.equal(labels.filter(x => x === 'pair used below').length, 1);
+  const chordLabel = texts(on).find(n => n.textContent === 'pair used below');
+  assert.ok(Number(chordLabel.attrs.y) > 244 && Number(chordLabel.attrs.y) < 314, 'below the energy plot, above the capacity legend');
+  assert.ok(Number(chordLabel.attrs.x) === 790 + 28 + 8 && Number(chordLabel.attrs.x) + 'pair used below'.length * 7.8 <= 960);
+  const swatch = on.children.filter(n => n.tag === 'g' && cls(n).includes('legend')).find(g => g.children.some(c => cls(c).includes('chord')));
+  assert.ok(swatch, 'a chord swatch in the legend');
+  // points with no pair: your points, but no chord entry and no capacity entry
+  const none = texts(draw({ t: 1 }, withPairs([P2[0]]))).map(n => n.textContent);
+  assert.ok(none.includes('your points') && !none.includes('pair used below') && !none.includes('slope of each pair'));
+  // pairs from outside the axes only: nothing drawn, no chord entry
+  const offPair = { kT: 6, C: 0.5, lo: { u: 1, kT: 5.5 }, hi: { u: 2, kT: 6.5 } };
+  const off = texts(draw({ t: 1 }, { points: [], pairs: [offPair] })).map(n => n.textContent);
+  assert.ok(!off.includes('pair used below'));
+});
+
+test('the capacity legend\'s new wording leaves the off-plot note where it was: the entry ends before x 812 (by a 7.4-unit-per-character estimate), both on the same row', () => {
+  const svg = draw({ t: 1 }, { points: [{ u: 1, kT: 1.4 }, { u: 3, kT: 6 }, { u: 2, kT: 2 }], pairs: [{ kT: 1, C: 0.5 }, { kT: 9, C: 1 }] });
+  const label = texts(svg).find(n => n.textContent === 'slope of each pair');
+  const note = texts(svg).filter(n => /off this plot/.test(n.textContent)).find(n => Number(n.attrs.y) > 314);
+  assert.equal(Number(label.attrs.x), 640 + 28 + 8);
+  assert.equal(label.attrs.y, note.attrs.y, 'same row');
+  assert.ok(Number(label.attrs.x) + 'slope of each pair'.length * 7.4 <= Number(note.attrs.x), 'ends before the note starts');
 });

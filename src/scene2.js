@@ -36,7 +36,10 @@ const SCENE2_LEGEND_DX = 170;       // second legend column
 const SCENE2_LEGEND_ROW = 24;
 const SCENE2_STUDENT_R = 5;
 const SCENE2_NOW_R = 6;
-const SCENE2_NOTE_X = 812;          // the off-plot note, right of the legend entry "your points" (it ends near x 800), or at the second column when that entry is absent
+const SCENE2_NOTE_X = 812;          // the off-plot note, right of the legend entry ("your points" ends near x 780, "slope of each pair" near x 805), or at the second column when that entry is absent
+const SCENE2_CHORD_LEGEND_X = 790;  // the chord's legend entry, under the energy plot on the x-axis label's line, right of that label (that label ends near x 775; this entry ends near x 940)
+const SCENE2_CHORD_LEGEND_Y = SCENE2_PLOT1_TOP + SCENE2_PLOT_H + 41;   // mid-line of the x label's text (baseline 290)
+const SCENE2_CHORD_MID_R = 3.5;
 
 // The off-plot notes: a student point outside a plot's axes is not drawn, so the plot says how many. Short, because the legend rows leave
 // about 130 units at the right: with a "your points" entry the note is "N off this plot" beside it, without one the whole sentence stands alone (from x 600, in the row's free space).
@@ -107,25 +110,35 @@ function sceneLegend(plot, item, col, row, y0) {
   plot.legend([item], SCENE2_PLOT_LEFT + col * SCENE2_LEGEND_DX, y0 + row * SCENE2_LEGEND_ROW);
 }
 
-// The student argument is untrusted: anything that is not { points: [{ u, kT }], pairs: [{ kT, C }] } of finite numbers is treated as none, so
+// The student argument is untrusted: anything that is not { points: [{ u, kT }], pairs: [{ kT, C, lo?, hi? }] } of finite numbers is treated as none, so
 // no NaN or Infinity can reach the figure.
 const sceneFinite = (v) => typeof v === 'number' && Number.isFinite(v);
+// A pair's two points are optional: both must be { u, kT } of finite numbers, else the pair draws its square but no chord.
+const sceneEnd = (e) => !!e && typeof e === 'object' && sceneFinite(e.u) && sceneFinite(e.kT);
 function sceneStudent(student) {
   const list = (a, ok) => (Array.isArray(a) ? a.filter(p => p && typeof p === 'object' && ok(p)).map(p => ({ ...p })) : []);
   const src = student && typeof student === 'object' ? student : {};
   return {
     points: list(src.points, p => sceneFinite(p.u) && sceneFinite(p.kT)),
-    pairs: list(src.pairs, p => sceneFinite(p.kT) && sceneFinite(p.C))
+    pairs: list(src.pairs, p => sceneFinite(p.kT) && sceneFinite(p.C)).map(p => (sceneEnd(p.lo) && sceneEnd(p.hi) ? p : { ...p, lo: null, hi: null }))
   };
 }
 
-function sceneEnergyPlot(svg, s, d, points) {
+function sceneEnergyPlot(svg, s, d, points, pairs) {
   const plot = createPlot(svg, {
     x: SCENE2_PLOT_LEFT, y: SCENE2_PLOT1_TOP, width: SCENE2_PLOT_W, height: SCENE2_PLOT_H, xRange: [0, AXIS_KT_MAX], yRange: [0, AXIS_E_MAX],
     xTicks: [0, 1, 2, 3, 4, 5], yTicks: [0, 1, 2, 3, 4, 5], xLabel: 'Temperature kT (ε)', yLabel: 'Average energy ⟨E⟩ (ε)'
   });
   plot.curve(meanEnergy, 'quantum');
   plot.line(0, 0, AXIS_E_MAX, AXIS_E_MAX, 'classical', true);
+  // Each pair's chord (the two recorded points the capacity square below is the slope between), under the squares, with an
+  // open mark at its midpoint: that mark is directly above the pair's square on the shared kT axis.
+  let chords = 0;
+  for (const p of pairs) {
+    if (!p.lo || !p.hi) continue;
+    if (plot.line(p.lo.kT, p.lo.u, p.hi.kT, p.hi.u, 'chord')) chords++;
+  }
+  for (const p of pairs) if (p.lo && p.hi) plot.marker((p.lo.kT + p.hi.kT) / 2, (p.lo.u + p.hi.u) / 2, 'circle', 'chord-mid', SCENE2_CHORD_MID_R);
   let drawn = 0;
   for (const p of points) if (plot.marker(p.kT, p.u, 'square', 'student', SCENE2_STUDENT_R)) drawn++;
   plot.marker(s.t, d.meanE, 'circle', 'now now-e', SCENE2_NOW_R);
@@ -134,6 +147,7 @@ function sceneEnergyPlot(svg, s, d, points) {
   sceneLegend(plot, { kind: 'line', cls: 'classical', dashed: true, label: 'classical, ⟨E⟩ = kT' }, 1, 0, top);
   sceneLegend(plot, { kind: 'marker', shape: 'circle', cls: 'now', label: 'current kT' }, 0, 1, top);
   if (drawn > 0) sceneLegend(plot, { kind: 'marker', shape: 'square', cls: 'student', label: 'your points' }, 1, 1, top);
+  if (chords > 0) plot.legend([{ kind: 'line', cls: 'chord', label: 'pair used below' }], SCENE2_CHORD_LEGEND_X, SCENE2_CHORD_LEGEND_Y);
   sceneOffNote(svg, top, points.length - drawn, drawn, scene2OffLong);
 }
 
@@ -151,15 +165,15 @@ function sceneCapacityPlot(svg, s, d, pairs, nPoints) {
   sceneLegend(plot, { kind: 'line', cls: 'quantum', label: 'quantized curve' }, 0, 0, top);
   sceneLegend(plot, { kind: 'line', cls: 'classical', dashed: true, label: 'classical, C = k' }, 1, 0, top);
   sceneLegend(plot, { kind: 'marker', shape: 'circle', cls: 'now', label: 'current kT' }, 0, 1, top);
-  if (drawn > 0) sceneLegend(plot, { kind: 'marker', shape: 'square', cls: 'student', label: 'from your points' }, 1, 1, top);
+  if (drawn > 0) sceneLegend(plot, { kind: 'marker', shape: 'square', cls: 'student', label: 'slope of each pair' }, 1, 1, top);
   sceneOffNote(svg, top, pairs.length - drawn, drawn, scene2OffLongCap);
-  // no pair at all: say why, where the "from your points" entry would be (the same place the whole-sentence off note uses)
+  // no pair at all: say why, where the "slope of each pair" entry would be (the same place the whole-sentence off note uses)
   if (pairs.length === 0) sceneText(svg, SCENE2_PLOT_LEFT + SCENE2_LEGEND_DX - 40, top + SCENE2_LEGEND_ROW + 5, nPoints >= 2 ? SCENE2_NEED_GAP : SCENE2_NEED_TWO);
 }
 
 // svgEl: the stage's <svg>. render(s, d, student): s the state, d = derive(s) (computed when omitted), student the optional
-// { points: [{ u, kT }], pairs: [{ kT, C }] }: squares on the average-energy plot at (kT, u) and on the heat-capacity plot at
-// (kT, C); none are drawn when it is absent or empty. The figure is rebuilt each time (it is small).
+// { points: [{ u, kT }], pairs: [{ kT, C, lo, hi }] }: squares on the average-energy plot at (kT, u) and on the heat-capacity plot at
+// (kT, C), and for a pair with finite lo and hi ({ u, kT }) a chord lo to hi with a mark at its midpoint on the energy plot; none are drawn when it is absent or empty. The figure is rebuilt each time (it is small).
 export function createScene2(svgEl) {
   return {
     render(s, d = derive(s), student = null) {
@@ -169,7 +183,7 @@ export function createScene2(svgEl) {
       sceneText(svgEl, SCENE2_PCT_X, 52, 'Chance', { weight: 600 });
       sceneLadder(svgEl, d, s.t);
       sceneText(svgEl, 6, 584, 'Each step up the ladder is one unit, ε');
-      sceneEnergyPlot(svgEl, s, d, points);
+      sceneEnergyPlot(svgEl, s, d, points, pairs);
       sceneCapacityPlot(svgEl, s, d, pairs, points.length);
     }
   };

@@ -33,6 +33,7 @@ export function createPoints() {
 
 // Sort by kT, start at the lowest point and pair it with the first point at least PAIR_MIN_GAP above; that upper
 // point then starts the next pair. Points passed over (and any tail that never reaches the gap) are skipped.
+// A pair is { kT, C, lo, hi }: C the slope between the two points used (lo the lower kT, hi the upper, copies), kT their midpoint.
 export function pairCapacities(list) {
   const pts = list.map(p => ({ u: p.u, kT: p.kT })).sort((a, b) => a.kT - b.kT);
   const pairs = [];
@@ -43,7 +44,7 @@ export function pairCapacities(list) {
     const p = pts[i];
     const dkT = p.kT - lo.kT;
     if (dkT >= PAIR_MIN_GAP - POINTS_GAP_TOL && dkT > 0) {
-      pairs.push({ kT: (lo.kT + p.kT) / 2, C: (p.u - lo.u) / dkT });
+      pairs.push({ kT: (lo.kT + p.kT) / 2, C: (p.u - lo.u) / dkT, lo: { u: lo.u, kT: lo.kT }, hi: { u: p.u, kT: p.kT } });
       lo = p;
     } else {
       skipped.push(p.u);

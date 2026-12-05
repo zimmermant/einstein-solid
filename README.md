@@ -9,7 +9,7 @@ Or open `dist/einstein_solid.html` in any browser. It is one self-contained file
 ## The three stages
 
 1. **Share the energy.** 400 atoms pass energy units at random; the page fits the settled histogram, measures kT, and the student records (u, kT) points.
-2. **One oscillator.** Energy ladder, chance of each level, and the quantized curves for ⟨E⟩ and C against kT, with the recorded points drawn on them.
+2. **One oscillator.** Energy ladder, chance of each level, and the quantized curves for ⟨E⟩ and C against kT, with the recorded points drawn on them. Each heat-capacity square is the slope between two neighbouring points, shown as a chord on the energy plot, midpoint above the square.
 3. **Real solids.** Pick diamond, aluminium, copper or lead, drag its Einstein temperature θ, and compare the curve with published data.
 
 **How long the measurement takes.** A new u starts the solid from equal shares. It discards a burn-in, then samples the same number of sweeps (one sweep is 400 moves) before the first fit: each is `round(30 × max(1, (1 + u)² / 4))` sweeps with u = total energy / 400 when the measurement starts. That is 30 each (60 in all) up to u = 1, 68 each at u = 2, 120 at u = 3, 188 at u = 4 (376 in all). The solid relaxes more slowly the more energy it holds (about 90 sweeps near u = 4), and 30 + 30 sweeps read kT about 7 % high there (measured; about 1.4 % after the longer settling). The wait is about 4 s at Medium for u up to 1 and about 25 s at u = 4; at Fast it is under 2 s at u = 4. The progress bar and "settling 23 of 376" use the real total. Once ready, the displayed fit renews every 10 sampled sweeps. (Instructor decision, 2026-12-04.)
