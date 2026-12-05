@@ -31,8 +31,7 @@ const APP_TITLE = 'Why do cold solids stop absorbing heat? The Einstein solid'; 
 // THE DISPLAYED FIT. The numbers the student reads (the calculation's numbers line, the readout, the hollow ring) all come from ONE fit, `shown`,
 // taken by refresh() and kept until the next one; Record stores exactly that fit's kT, so a row always says what the student saw. The histogram's
 // fitted line is the live fit, drawn by the frame.
-// The runner runs only while stage 1 shows, the student has not paused and the document is visible.
-const RUN_REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+// The runner runs only while stage 1 shows, the student has pressed Run (the page loads paused) and has not paused, and the document is visible.
 const RECORDED_HOLD_S = 1.2;      // wall-clock seconds the "recorded" confirmation stays (readout, hidden status, the row's "new" tag) before a fresher fit may replace it
 const STATUS = { settling: 'Settling', ready: 'Ready to record', recorded: 'Point recorded' };
 
@@ -91,8 +90,7 @@ function appStart() {
   let lastE = state.getState().e;
   solid.setTotal(unitsFor(lastE));
   solid.equalize();
-  const reduced = typeof globalThis.matchMedia === 'function' && globalThis.matchMedia(RUN_REDUCED_MOTION).matches;
-  let paused = reduced || presets.test.sweeps !== null;     // reduced motion, and a test state, start paused
+  let paused = true;      // the page always loads paused: the student presses Run first (with or without ?sweeps= or reduced motion)
   if (presets.test.sweeps !== null) solid.step(presets.test.sweeps * SOLID_N);
   let recorded = false, newU = null, lastReady = false, recordedAt = 0;      // recordedAt: the clock (seconds) when Record was pressed
   let shown = null, shownAcc = 0, statusReady = null;         // the displayed fit (null while settling), the sampled sweeps it was taken at, the ready the status line last said

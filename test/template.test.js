@@ -255,7 +255,7 @@ test('stage 1 controls: Run/Pause and restart, the speed and scale groups, Recor
     assert.equal(Boolean(head[1]), !tabsBlockShown(b, DEF), `${b.id} hidden exactly when the default stage does not show it`);
   }
   assert.deepEqual(TABS_CHOICE_BLOCKS.filter(x => x.stage === '1').map(x => x.id), ['ctl-run', 'ctl-opts', 'ctl-record']);
-  assert.match(controls, /<button type="button" id="run-btn" class="sbtn runbtn" data-paused="false">❚❚ Pause<\/button>/, 'an action button: a glyph and the word, no aria-pressed');
+  assert.match(controls, /<button type="button" id="run-btn" class="sbtn runbtn" data-paused="true">▶ Run<\/button>/, 'an action button: a glyph and the word, no aria-pressed');
   assert.ok(!/id="run-btn"[^>]*aria-pressed/.test(controls));
   assert.match(controls, /<button type="button" id="restart-btn" class="sbtn">Restart with equal shares<\/button>/);
   assert.match(controls, /<div class="opt-group" role="group" aria-label="Speed">/);

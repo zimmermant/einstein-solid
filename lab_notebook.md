@@ -1,5 +1,23 @@
 # Lab notebook: Einstein solid simulation
 
+## 2026-12-05 (full strict audit after the consistency fixes; student worksheet)
+
+**Summary.** `tools/mutations.mjs --coverage --strict` re-run on the published code (source a27acfe): exit 0, all 494 rows caught, 479 of 479 tests failed by at least one row. This closes the "audit not re-run" item of the entry below. Added `student_worksheet.md` (instructions and 30 questions over the three stages, no stat mech assumed, links to the live page).
+
+**Decisions.** The worksheet sits in the project folder (the instructor said "same folder as the simulation"; read as the project folder, not `dist/`). It is committed on `build/einstein-solid` only: not on `main`, not published.
+
+**Open / next.** Instructor to say whether the worksheet goes to `main` and the public repo. Still not tried: Firefox, Safari, a real Canvas frame, animation smoothness.
+
+## 2026-12-05 (six consistency fixes checked in a browser, merged, republished)
+
+**Summary.** On the instructor's "Fix the open minors" and "Republish when the browser check passes": the six fixes of the entry below were verified, `main` fast-forwarded to a27acfe, and the public repo https://github.com/zimmermant/einstein-solid updated by the guarded method (clone, export, rsync, deletion guard: no deletions; added commit d49d46c, no force). Live: https://zimmermant.github.io/einstein-solid/dist/einstein_solid.html
+
+**Checks.** Suite 479 tests, 471 pass, 0 fail, 8 skipped; build exit 0 (146,254 bytes); `--dry` exit 0 (494 rows). Local page in a browser at 1280x720 (fits, no scroll) and 800x750 (scrolls, side overlap 0), stages 1, 2, 3 with recorded points: 15, 164, 59 states, 0 violations, sensitivity flagged, no console errors. Live file byte-identical to the local build; harness from the live site, all three stages with points: 0 violations.
+
+**Not done / not tried.** The full mutation audit was NOT re-run after these fixes (about 2.5 hours); the 30 new or edited rows were each run with `--only` and caught. Firefox, Safari, a real Canvas frame, animation smoothness.
+
+**Next.** Run the full strict audit before the next release.
+
 ## 2026-12-05 (six consistency fixes after publication; branch build/einstein-solid, not republished)
 
 **Summary.** The six "open minors" of the build entry, done test first: (1) same axes on stages 1 and 2; (2) "Percent of atoms" on stage 1; (3) hollow square for the unrecorded measurement; (4) one name for the Einstein temperature; (5) no sticky row on stage 3 below 1100 px; (6) one-sentence zero-point note. Commits 8c05d16 (1 and 2), 7d0ebd8 (3), 3dcc2db (4, 5, 6 and the rebuilt dist). Not merged, not published.

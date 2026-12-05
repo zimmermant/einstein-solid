@@ -27,7 +27,7 @@ function watch(el, prop) {
   return w;
 }
 
-test('at load: Record is disabled, the readout says it is settling, the progress is at 0 of 60, and the runner is running', async () => {
+test('at load: Record is disabled, the readout says it is settling, the progress is at 0 of 60, and the runner is paused', async () => {
   const { els, frames } = await boot('');
   assert.equal(els['record-btn'].disabled, true);
   assert.equal(els['settle-bar'].max ?? els['settle-bar'].attrs.max, 60);
@@ -37,7 +37,43 @@ test('at load: Record is disabled, the readout says it is settling, the progress
   assert.equal(MEASURE_SETTLING, 'Settling: waiting for a steady histogram');
   assert.equal(els['measure-readout'].attrs['aria-live'], undefined, 'the readout is not a live region: the status element is');
   assert.equal(els['measure-status'].textContent, 'Settling');
-  assert.ok(frames(1) === 1, 'a frame was scheduled: the runner runs');
+  assert.equal(frames(1), 0, 'no frame was scheduled: the page loads paused');
+});
+
+test('the page loads paused with no parameters: the button offers Run (glyph, label, paused look), nothing runs, and the solid has not moved', async () => {
+  const { els, app, frames } = await boot('');
+  assert.equal(els['run-btn'].textContent, RUN_LABEL.run);
+  assert.equal(els['run-btn'].attrs['data-paused'], 'true');
+  assert.equal(frames(5), 0, 'no frames');
+  assert.equal(app.solid.snapshot().sweeps, 0, 'the solid has not moved');
+});
+
+test('?stage=2 and then the stage 1 tab: still paused until Run is pressed', async () => {
+  const { els, app, frames } = await boot('?stage=2');
+  click(els, 'tab-1');
+  assert.equal(frames(5), 0, 'paused on arrival at stage 1');
+  assert.equal(els['run-btn'].textContent, RUN_LABEL.run);
+  assert.equal(app.solid.snapshot().sweeps, 0);
+});
+
+test('pressing Run starts the runner: the label turns to Pause and the solid moves', async () => {
+  const { els, app, frames } = await boot('');
+  click(els, 'run-btn');
+  assert.equal(els['run-btn'].textContent, RUN_LABEL.pause);
+  assert.equal(els['run-btn'].attrs['data-paused'], 'false');
+  assert.equal(frames(3), 3);
+  frames(60);
+  assert.ok(app.solid.snapshot().sweeps > 0);
+});
+
+test('before the first Run, moving the u slider or pressing Restart leaves the page paused', async () => {
+  const { els, frames } = await boot('');
+  setU(els, 3);
+  assert.equal(frames(3), 0, 'u slider: still paused');
+  click(els, 'restart-btn');
+  assert.equal(frames(3), 0, 'Restart: still paused');
+  assert.equal(els['run-btn'].textContent, RUN_LABEL.run);
+  assert.equal(els['run-btn'].attrs['data-paused'], 'true');
 });
 
 test('?seed=1&sweeps=70: stepped before the first render, the runner paused, Record enabled, the fit in the readout and the calculation', async () => {
@@ -60,6 +96,7 @@ test('?seed=1&sweeps=70: stepped before the first render, the runner paused, Rec
 
 test('Record stores (the state\'s snapped e, the current fit kT): one row, a highlighted new row, the pressed look, the badges', async () => {
   const { els, app, frames } = await boot('');
+  click(els, 'run-btn');                  // the page loads paused: Run
   setU(els, 0.15);
   assert.equal(els['record-btn'].disabled, true, 'the e change restarted the measurement');
   frames(400);                            // the runner settles it: 60 sweeps at medium speed
@@ -196,6 +233,8 @@ test('"Restart with equal shares" restarts the measurement and gives every atom 
 
 test('Run/Pause is one toggle: its label (a glyph and the action it will do) says what a click does; it is an action, not a pressed option; Pause stops the frames, Run starts them', async () => {
   const { els, frames } = await boot('');
+  assert.equal(els['run-btn'].textContent, RUN_LABEL.run, 'loads paused');
+  click(els, 'run-btn');
   assert.equal(els['run-btn'].textContent, RUN_LABEL.pause);
   assert.deepEqual(RUN_LABEL, { run: '\u25b6 Run', pause: '\u275a\u275a Pause' });
   assert.equal(els['run-btn'].attrs['aria-pressed'], undefined, 'no aria-pressed on an action button');
@@ -214,6 +253,7 @@ test('Run/Pause is one toggle: its label (a glyph and the action it will do) say
 
 test('speed and scale: groups with aria-labels in the template; a click sets the choice, aria-pressed follows, and the runner uses the speed', async () => {
   const { els, app, frames, clock } = await boot('');
+  click(els, 'run-btn');                  // the page loads paused: Run
   assert.deepEqual(['slow', 'medium', 'fast'].map(k => els[`speed-${k}`].attrs['aria-pressed']), ['false', 'true', 'false']);
   assert.deepEqual(['linear', 'log'].map(k => els[`scale-${k}`].attrs['aria-pressed']), ['true', 'false']);
   click(els, 'speed-slow');
@@ -232,6 +272,7 @@ test('speed and scale: groups with aria-labels in the template; a click sets the
 
 test('leaving stage 1 stops the runner; returning restarts it and the measurement continues where it was', async () => {
   const { els, app, frames } = await boot('');
+  click(els, 'run-btn');                  // the page loads paused: Run
   frames(30);
   const sweeps = app.solid.snapshot().sweeps;
   assert.ok(sweeps > 0);
@@ -249,6 +290,8 @@ test('a user pause survives a trip to another tab: returning does not restart a 
   const { els, frames } = await boot('');
   click(els, 'run-btn');
   frames(1);
+  click(els, 'run-btn');                  // the student pauses
+  frames(1);                              // the frame already queued finds the run stopped
   click(els, 'tab-3');
   click(els, 'tab-1');
   assert.equal(frames(3), 0);
@@ -257,6 +300,7 @@ test('a user pause survives a trip to another tab: returning does not restart a 
 
 test('a hidden document stops the runner and a visible one resumes it (if it was running); the first frame back is clamped', async () => {
   const { els, app, frames, hide, clock } = await boot('');
+  click(els, 'run-btn');                  // the page loads paused: Run
   frames(3);
   hide(true);
   frames(1);
@@ -320,6 +364,7 @@ test('once ready, over 100 frames the status element is written 0 times, the rea
 
 test('while settling the progress text and bar follow the sweeps, the readout is written once (not per frame), the status says Settling once and then Ready to record once', async () => {
   const { els, app, frames } = await boot('');
+  click(els, 'run-btn');                  // the page loads paused: Run
   const readout = watch(els['measure-readout'], 'textContent');
   const calc = watch(els.calc, 'innerHTML');
   const status = watch(els['measure-status'], 'textContent');
@@ -342,6 +387,7 @@ test('while settling the progress text and bar follow the sweeps, the readout is
 
 test('the displayed fit is refreshed every 10 sampled sweeps once ready (a refresh redraws the energy plot, so it creates elements), and not between', () => {
   return boot('').then(({ els, app, frames, created }) => {
+    click(els, 'run-btn');
     frames(400);
     assert.equal(els['record-btn'].disabled, false);
     const ring = () => els['fig-1'].children.filter(g => g.tag === 'g' && cls(g).includes('plot')).flatMap(g => g.children).find(n => cls(n).includes('now-fit'));
@@ -368,6 +414,7 @@ test('the displayed fit is refreshed every 10 sampled sweeps once ready (a refre
 
 test('Record stores exactly the displayed fit: not a fresher one taken at the click, even while running', async () => {
   const { els, app, frames, created } = await boot('');
+  click(els, 'run-btn');                  // the page loads paused: Run
   frames(400);
   let made = created.n;
   for (let i = 0; i < 400; i++) { frames(1); if (created.n !== made) break; }      // a refresh (it redraws the energy plot)
@@ -384,6 +431,7 @@ test('Record stores exactly the displayed fit: not a fresher one taken at the cl
 
 test('"Point recorded" stays until the displayed fit next refreshes (then the readout and the hidden status both say Ready to record, once); it does not outlive a refresh', async () => {
   const { els, app, frames } = await boot('');
+  click(els, 'run-btn');                  // the page loads paused: Run
   frames(400);
   click(els, 'record-btn');
   assert.equal(els['measure-status'].textContent, 'Point recorded');
@@ -591,6 +639,7 @@ test('#calc is a live region on stages 2 and 3 only: stage 1 rewrites its number
 
 test('"Point recorded" (readout, hidden status, the row\'s "new" tag) is held at least 1.2 s of clock time even when sampled sweeps pile up; the first refresh after that clears it', async () => {
   const { els, app, frames } = await boot('');
+  click(els, 'run-btn');                  // the page loads paused: Run
   click(els, 'speed-fast');                                        // 10 sweeps a frame: far more than a refresh needs in a fraction of a second
   frames(30);
   assert.equal(els['record-btn'].disabled, false);
@@ -635,6 +684,7 @@ test('Reset is labelled "Reset all sliders" (it resets every slider and choice e
 
 test('at u = 4 Record stays disabled until burn-in plus sampled sweeps are done (188 + 188 = 376), and the bar and its text count to 376', async () => {
   const { els, frames } = await boot('');
+  click(els, 'run-btn');                  // the page loads paused: Run
   click(els, 'speed-fast');                                  // 1600 moves a frame: 4 sweeps
   setU(els, 4);
   assert.equal(els['settle-text'].textContent, 'settling 0 of 376');

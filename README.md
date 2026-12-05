@@ -22,7 +22,7 @@ Or open `dist/einstein_solid.html` in any browser. It is one self-contained file
 |---|---|
 | **Stage tabs** | 1, 2, 3. Arrow keys move between them. |
 | **Energy units per atom u** | Stage 1. 0.05 to 4 ε, step 0.05 ε. A new u restarts the measurement. |
-| **Run / Pause, Restart, speed, scale** | Stage 1. Slow, medium, fast; linear or log histogram axis. |
+| **Run / Pause, Restart, speed, scale** | Stage 1. The page loads paused: press Run to start. Slow, medium, fast; linear or log histogram axis. |
 | **Record** | Stage 1. Enabled when the fit is ready; stores the fit on screen. Rows can be deleted. |
 | **Temperature kT** | Stage 2. 0.05 to 4 ε, step 0.05 ε. |
 | **Material buttons, "Plot all against T/θ"** | Stage 3. One material, or all four on one axis. |
@@ -46,7 +46,7 @@ Every number on the page carries its unit, joined by a no-break space (U+00A0), 
 
 `dist/einstein_solid.html?stage=3&mat=c&thc=240` presets the page. Values snap exactly as the sliders do; a change you could see is reported in a note under the title ("Adjusted: ..."), and a value that is not a number is ignored with a note ("Ignored: ...").
 
-Test-only parameters (never reported to a student): `seed=N` starts a fixed random sequence; `sweeps=K` (at most 2000) runs K sweeps of 400 moves each before the first draw and starts paused. `?seed=1&sweeps=70` gives a settled stage 1 with Record enabled at the default u = 1; at u = 4 use at least 376 (`?e=4&seed=1&sweeps=400`).
+Test-only parameters (never reported to a student): `seed=N` starts a fixed random sequence; `sweeps=K` (at most 2000) runs K sweeps of 400 moves each before the first draw and, like every load, starts paused. `?seed=1&sweeps=70` gives a settled stage 1 with Record enabled at the default u = 1; at u = 4 use at least 376 (`?e=4&seed=1&sweeps=400`).
 
 ## Run, build, test
 
