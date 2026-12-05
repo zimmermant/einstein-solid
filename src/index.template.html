@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why do cold solids stop absorbing heat? The Einstein solid</title>
+<!--INLINE_CSS-->
+</head>
+<body>
+<main class="page">
+<h1>Why do cold solids stop absorbing heat? The Einstein solid</h1>
+<div class="tabs" role="tablist" aria-label="Stages">
+<button type="button" role="tab" id="tab-1" class="tab" aria-selected="true" aria-controls="stage-1" tabindex="0">1. Share the energy<span class="tab-sub" id="tab-1-sub">measure temperature</span></button>
+<button type="button" role="tab" id="tab-2" class="tab" aria-selected="false" aria-controls="stage-2" tabindex="-1">2. One oscillator<span class="tab-sub" id="tab-2-sub">levels and kT</span></button>
+<button type="button" role="tab" id="tab-3" class="tab" aria-selected="false" aria-controls="stage-3" tabindex="-1">3. Real solids<span class="tab-sub" id="tab-3-sub">fit the data</span></button>
+</div>
+<p id="from-link" hidden></p>
+<div class="fig-col">
+<section id="stage-1" class="stage" role="tabpanel" aria-labelledby="tab-1">
+<svg id="fig-1" viewBox="0 0 960 600" role="img" aria-label="Share the energy. A grid of four hundred atoms, each shaded by the energy units it holds, beside a histogram of how many atoms hold each number of units, with bars for now, dots for the running average and a fitted line, and a plot of the energy per atom against the temperature kT with your recorded points and the classical line."></svg>
+<p id="measure-readout" class="readout-line"></p>
+<span id="measure-status" class="sr-only" role="status"></span>
+</section>
+<section id="stage-2" class="stage" hidden role="tabpanel" aria-labelledby="tab-2">
+<svg id="fig-2" viewBox="0 0 960 600" role="img" aria-label="One oscillator. An energy ladder of nine levels, each with a bar for the chance of holding that many units of epsilon and a dashed marker at kT, beside two plots against kT: the average energy and the heat capacity, each with the quantized curve, the classical line and a marker at the current kT."></svg>
+<p id="stage-2-readout" class="readout-line"></p>
+<p class="note">The fixed zero-point energy, half of ε, is left out because it does not change the heat capacity. That is why the quantized curve runs parallel to the classical line, half of ε below it, at high temperature.</p>
+</section>
+<section id="stage-3" class="stage" hidden role="tabpanel" aria-labelledby="tab-3">
+<svg id="fig-3" viewBox="0 0 960 600" role="img" aria-label="Real solids. Molar heat capacity against temperature for the chosen material: measured points, the Einstein curve for the chosen Einstein temperature, and the 3R line."></svg>
+<div id="fit-readout" class="fit-readout" aria-live="polite"></div>
+</section>
+</div>
+<div class="side" id="side" data-sticky="false">
+<section id="controls" class="panel" aria-label="Controls">
+  <div class="ctl" id="ctl-mat" data-stage="3" hidden>
+    <div class="mat-group" role="group" aria-label="Material">
+    <button type="button" id="mat-d" class="mat-btn" aria-pressed="true"><svg class="mat-swatch" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path class="mat-d" d="M7 2L12 7L7 12L2 7Z"/></svg>Diamond</button>
+    <button type="button" id="mat-a" class="mat-btn" aria-pressed="false"><svg class="mat-swatch" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path class="mat-a" d="M7 2L12 12L2 12Z"/></svg>Aluminium</button>
+    <button type="button" id="mat-c" class="mat-btn" aria-pressed="false"><svg class="mat-swatch" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><circle class="mat-c" cx="7" cy="7" r="5"/></svg>Copper</button>
+    <button type="button" id="mat-p" class="mat-btn" aria-pressed="false"><svg class="mat-swatch" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path class="mat-p" d="M2 2L12 12M2 12L12 2"/></svg>Lead</button>
+    </div>
+  </div>
+  <div class="ctl" id="ctl-all" data-stage="3" hidden>
+    <label class="all-row" for="all-check"><input type="checkbox" id="all-check"> Plot all against T/θ</label>
+  </div>
+  <div class="ctl" id="ctl-e" data-stage="1">
+    <div class="ctl-head"><label for="e-slider"><b>Energy units per atom</b></label> u = <b id="e-readout" class="readout">1.00</b>&nbsp;ε</div>
+    <div class="zs">
+      <input type="range" id="e-slider" min="0.05" max="4" step="0.05" value="1">
+      <div class="zl"><span>0.05&nbsp;ε</span><span id="e-mark" class="mark-label" style="left:24.05%">1.00&nbsp;ε (one unit each)</span><span>4.00&nbsp;ε</span></div>
+    </div>
+  </div>
+  <div class="ctl" id="ctl-run" data-stage="1">
+    <div class="btn-row">
+      <button type="button" id="run-btn" class="sbtn runbtn" data-paused="false">❚❚ Pause</button>
+      <button type="button" id="restart-btn" class="sbtn">Restart with equal shares</button>
+    </div>
+  </div>
+  <div class="ctl" id="ctl-opts" data-stage="1">
+    <div class="opt-group" role="group" aria-label="Speed"><span class="opt-label" aria-hidden="true">Speed</span>
+      <button type="button" id="speed-slow" class="sbtn opt" aria-pressed="false">Slow</button>
+      <button type="button" id="speed-medium" class="sbtn opt" aria-pressed="true">Medium</button>
+      <button type="button" id="speed-fast" class="sbtn opt" aria-pressed="false">Fast</button>
+    </div>
+    <div class="opt-group" role="group" aria-label="Histogram scale"><span class="opt-label" aria-hidden="true">Histogram</span>
+      <button type="button" id="scale-linear" class="sbtn opt" aria-pressed="true">Linear</button>
+      <button type="button" id="scale-log" class="sbtn opt" aria-pressed="false">Log</button>
+    </div>
+  </div>
+  <div class="ctl" id="ctl-record" data-stage="1">
+    <div class="rec-row">
+      <button type="button" id="record-btn" class="sbtn rec" disabled>Record this point</button>
+      <span class="settle"><!-- max is rewritten by app.js from the measurement (burn-in + sampled sweeps at the energy shown); 60 is the default u = 1 -->
+        <progress id="settle-bar" max="60" value="0"></progress> <span id="settle-text"></span></span>
+    </div>
+    <ul id="points-list" class="points-list" aria-label="Your recorded points"></ul>
+  </div>
+  <div class="ctl" id="ctl-t" data-stage="2" hidden>
+    <div class="ctl-head"><label for="t-slider"><b>Temperature</b></label> kT = <b id="t-readout" class="readout">1.00</b>&nbsp;ε</div>
+    <div class="zs">
+      <input type="range" id="t-slider" min="0.05" max="4" step="0.05" value="1">
+      <div class="zl"><span>0.05&nbsp;ε</span><span id="t-mark" class="mark-label" style="left:24.05%">1.00&nbsp;ε (kT = ε)</span><span>4.00&nbsp;ε</span></div>
+    </div>
+  </div>
+  <div class="ctl" id="ctl-thd" data-stage="3" data-mat="d" hidden>
+    <div class="ctl-head"><label for="thd-slider"><b>Einstein temperature (diamond)</b></label> θ = <b id="thd-readout" class="readout">500</b>&nbsp;K</div>
+    <div class="zs">
+      <input type="range" id="thd-slider" min="40" max="2000" step="5" value="500">
+      <div class="zl"><span>40&nbsp;K</span><span id="thd-mark" class="mark-label" style="left:13.01%">295&nbsp;K (room temperature)</span><span>2000&nbsp;K</span></div>
+    </div>
+  </div>
+  <div class="ctl" id="ctl-tha" data-stage="3" data-mat="a" hidden>
+    <div class="ctl-head"><label for="tha-slider"><b>Einstein temperature (aluminium)</b></label> θ = <b id="tha-readout" class="readout">500</b>&nbsp;K</div>
+    <div class="zs">
+      <input type="range" id="tha-slider" min="40" max="2000" step="5" value="500">
+      <div class="zl"><span>40&nbsp;K</span><span id="tha-mark" class="mark-label" style="left:13.01%">295&nbsp;K (room temperature)</span><span>2000&nbsp;K</span></div>
+    </div>
+  </div>
+  <div class="ctl" id="ctl-thc" data-stage="3" data-mat="c" hidden>
+    <div class="ctl-head"><label for="thc-slider"><b>Einstein temperature (copper)</b></label> θ = <b id="thc-readout" class="readout">500</b>&nbsp;K</div>
+    <div class="zs">
+      <input type="range" id="thc-slider" min="40" max="2000" step="5" value="500">
+      <div class="zl"><span>40&nbsp;K</span><span id="thc-mark" class="mark-label" style="left:13.01%">295&nbsp;K (room temperature)</span><span>2000&nbsp;K</span></div>
+    </div>
+  </div>
+  <div class="ctl" id="ctl-thp" data-stage="3" data-mat="p" hidden>
+    <div class="ctl-head"><label for="thp-slider"><b>Einstein temperature (lead)</b></label> θ = <b id="thp-readout" class="readout">500</b>&nbsp;K</div>
+    <div class="zs">
+      <input type="range" id="thp-slider" min="40" max="2000" step="5" value="500">
+      <div class="zl"><span>40&nbsp;K</span><span id="thp-mark" class="mark-label" style="left:13.01%">295&nbsp;K (room temperature)</span><span>2000&nbsp;K</span></div>
+    </div>
+  </div>
+  <button type="button" id="reset" class="btn">Reset all sliders</button>
+</section>
+<section class="panel calc-panel">
+  <h2 id="calc-title">How the temperature is measured</h2>
+  <div id="calc" aria-live="polite"></div>
+  <a id="example-link" class="more" href="?stage=2&amp;t=0.3" hidden>Example link: kT = 0.30&nbsp;ε</a>
+</section>
+</div>
+</main>
+<!--INLINE_JS-->
+</body>
+</html>

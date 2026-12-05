@@ -1,0 +1,243 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 6px 16px 6px;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #111827;
+  background: #ffffff;
+}
+h1 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; }
+h2 { margin: 0 0 4px; font-size: 15px; line-height: 1.3; font-weight: 600; }
+
+/* ---- page layout -------------------------------------------------------
+   One column at every width, at most 740 px wide and centred when the window is wider: title, link note, the
+   figure, then the controls and the calculation. Below 700 px those two are stacked. From 700 px up they sit side
+   by side in a row that sticks to the bottom of the window, so the controls stay in view while the figure scrolls.
+   The figure stays 740 px wide wherever the window is at least 800 px wide (so its 16-unit text renders >= 12 px).
+   From 1100 px up the controls and the calculation move to a column beside the figure, so the figure, the kT slider and
+   the calculation are all in view together in a 1280 x 720 window. */
+.page { max-width: 740px; margin: 0 auto; }
+.fig-col { max-width: 740px; margin: 0 auto; }
+.stage[hidden], .ctl[hidden] { display: none; }
+#fig-1, #fig-2, #fig-3 { display: block; width: 100%; height: auto; }
+.readout-line { margin: 2px 0 0; font-size: 15px; line-height: 1.3; min-height: 2.6em; }
+.readout-line#stage-2-readout { min-height: 4em; }      /* stage 2's readout is three lines now (the r fragment ends it): reserve them */
+.stage .note { margin: 2px 0 0; font-size: 13px; line-height: 1.3; color: #4a5568; }
+.side { max-width: 740px; margin: 6px auto 0; display: grid; grid-template-columns: 1fr; gap: 8px; }
+.panel { border: 1px solid #d5dbe3; border-radius: 8px; padding: 6px 12px; background: #f9fafb; }
+@media (min-width: 700px) {
+  .side {
+    grid-template-columns: 1fr 1fr; align-items: start; margin-top: 0; padding: 5px 0 4px;
+    position: sticky; bottom: 0; z-index: 2; background: #ffffff; border-top: 1px solid #d5dbe3; box-shadow: 0 -4px 6px -4px #0003;
+  }
+}
+/* Stage 1's figure is taller: below 1100 px the row would cover its lower plot, so the row flows under the figure and the page scrolls
+   (tabs.js sets data-sticky: "false" on stage 1, "true" on stages 2 and 3). */
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  .side[data-sticky=false] { position: static; border-top: 0; box-shadow: none; margin-top: 6px; }
+}
+@media (min-width: 1100px) {
+  .page { max-width: 1240px; display: grid; grid-template-columns: 740px 1fr; column-gap: 16px; align-items: start; }
+  .page > h1, .page > .tabs, .page > #from-link { grid-column: 1 / 3; }
+  .fig-col { grid-column: 1; margin: 0; }
+  .side {
+    grid-column: 2; grid-template-columns: 1fr; margin: 6px 0 0; padding: 0;
+    position: static; border-top: 0; box-shadow: none;
+  }
+}
+
+/* ---- the stage tabs: a row of three buttons right under the title; the selected one is filled, the others respond to the pointer ---- */
+.tabs { display: flex; gap: 4px; margin: 4px 0 4px; }
+.tab {
+  flex: 1 1 0; min-width: 0; padding: 3px 6px 4px; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.25; color: #111827; text-align: center;
+  background: #edf2f7; border: 2px solid #a0aec0; border-radius: 6px; cursor: pointer;
+}
+.tab-sub { display: block; font-size: 13px; font-weight: 400; line-height: 1.25; color: #4a5568; }
+.tab:hover { background: #e2e8f0; border-color: #4a5568; }
+.tab:active { background: #cbd5e0; transform: translateY(1px); }
+.tab:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+.tab[aria-selected=true] { background: #2b6cb0; border-color: #2c5282; color: #ffffff; }
+.tab[aria-selected=true] .tab-sub { color: #ebf8ff; }
+.tab[aria-selected=true]:hover { background: #2c5282; border-color: #1a365d; }
+.tab[aria-selected=true]:active { background: #1a365d; }
+
+/* ---- the "From the link" note: one small unboxed line under the title ---- */
+#from-link { margin: 0 0 2px; font-size: 13px; line-height: 1.3; color: #744210; }
+#from-link[hidden] { display: none; }
+
+/* ---- colours shared by labels and the calculation (one class per quantity, same colours as COLORS in svg.js) ---- */
+.c-quantum { color: #2b6cb0; }
+
+/* ---- sliders ----------------------------------------------------------- */
+.ctl { margin-bottom: 4px; }
+.ctl-head { font-size: 15px; line-height: 1.3; }
+.ctl-head label { cursor: pointer; }
+.readout { font-variant-numeric: tabular-nums; display: inline-block; min-width: 2.6em; text-align: right; }
+.zs { position: relative; padding-top: 2px; }
+/* The marked zero: a tick at the centre of the scale, and a label that lights up while the value is 0. */
+.zt { position: absolute; left: 50%; top: 2px; width: 2px; height: 26px; margin-left: -1px; background: #2f855a; border-radius: 1px; pointer-events: none; }
+.zs input[type=range] {
+  position: relative; z-index: 1; display: block; width: 100%; height: 26px; margin: 0; padding: 0;
+  background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.zs input[type=range]:focus { outline: none; }
+.zs input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #a0aec0; }
+.zs input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: #a0aec0; }
+.zs input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%;
+  background: #ffffff; border: 3px solid #2d3748; box-shadow: 0 1px 3px #0004; transition: transform .08s, background .08s, border-color .08s;
+}
+.zs input[type=range]::-moz-range-thumb {
+  box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; background: #ffffff; border: 3px solid #2d3748; box-shadow: 0 1px 3px #0004;
+  transition: transform .08s, background .08s, border-color .08s;
+}
+.zs input[type=range]:hover::-webkit-slider-runnable-track { background: #718096; }
+.zs input[type=range]:hover::-moz-range-track { background: #718096; }
+.zs input[type=range]:hover::-webkit-slider-thumb { background: #ebf8ff; border-color: #2b6cb0; transform: scale(1.12); }
+.zs input[type=range]:hover::-moz-range-thumb { background: #ebf8ff; border-color: #2b6cb0; transform: scale(1.12); }
+.zs input[type=range]:active::-webkit-slider-thumb { background: #2b6cb0; border-color: #2c5282; transform: scale(1.2); }
+.zs input[type=range]:active::-moz-range-thumb { background: #2b6cb0; border-color: #2c5282; transform: scale(1.2); }
+.zs input[type=range]:focus-visible::-webkit-slider-thumb { border-color: #2b6cb0; box-shadow: 0 0 0 4px #2b6cb066; }
+.zs input[type=range]:focus-visible::-moz-range-thumb { border-color: #2b6cb0; box-shadow: 0 0 0 4px #2b6cb066; }
+.zl { position: relative; display: flex; justify-content: space-between; margin-top: 1px; font-size: 13px; line-height: 1.3; opacity: .9; }
+/* The marked zero (a snap field) and any other marked value (a `mark` field): a label at its place that lights up while the slider sits on it. */
+.zl .zero-label, .zl .mark-label {
+  position: absolute; left: 50%; transform: translateX(-50%); padding: 0 8px; font-weight: 700; color: #2f855a;
+  border-radius: 10px; transition: background .1s, color .1s;
+}
+.zl .zero-label.on, .zl .mark-label.on { background: #2f855a; color: #ffffff; }
+/* These marks sit near the left end of their scale: the label starts at its value instead of being centred on it, so it never runs into the end label. */
+#e-mark, #t-mark, #thd-mark, #tha-mark, #thc-mark, #thp-mark { transform: none; }
+
+/* ---- the button ------------------------------------------------------- */
+.btn {
+  display: block; width: 100%; margin-top: 4px; padding: 4px 8px; font: inherit; font-size: 14px; line-height: 1.3; color: #111827; text-align: center;
+  background: #edf2f7; border: 2px solid #a0aec0; border-radius: 6px; cursor: pointer;
+}
+.btn:hover { background: #e2e8f0; border-color: #4a5568; }
+.btn:active { background: #cbd5e0; transform: translateY(1px); }
+.btn:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+
+/* ---- the calculation ------------------------------------------------ */
+.calc-panel { padding-top: 4px; padding-bottom: 4px; }
+#calc { font-size: 13px; line-height: 1.25; }
+#calc .cl { margin-bottom: 2px; }
+/* A subscript is browser-default 83% of its parent (10.8 px at 13 px): keep it at the 12 px floor. */
+#calc sub, #controls sub { font-size: 12px; line-height: 0; }
+#calc .cl:last-child { margin-bottom: 0; }
+#calc .cl[class*="sym-"] { color: #4a5568; }      /* every symbolic line: the panel's line keys start with sym- */
+#calc .note { font-style: italic; color: #4a5568; }
+
+/* A link below the calculation, outside #calc (which is rewritten). */
+.more { display: block; width: fit-content; margin: 2px 0 0; padding: 0 2px; font-size: 13px; line-height: 1.3; color: #2b6cb0; text-decoration: underline; border-radius: 3px; }
+.more:hover { color: #1a365d; background: #ebf8ff; }
+.more:active { color: #1a365d; background: #bee3f8; }
+.more:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 1px; }
+.more[hidden] { display: none; }
+
+/* ---- plots (src/plot.js): defaults only; a figure styles its own classes ----------------- */
+.plot-frame { fill: #ffffff; stroke: #4a5568; stroke-width: 2; }
+.plot-grid { stroke: #e2e8f0; stroke-width: 1; }
+.plot .curve { fill: none; stroke: #2d3748; stroke-width: 2.5; stroke-linejoin: round; }
+.plot .marker, .legend .marker { fill: #2d3748; stroke: #2d3748; stroke-width: 2; }
+.legend .curve { stroke: #2d3748; stroke-width: 2.5; }
+.plot .curve.quantum, .legend .curve.quantum { stroke: #2b6cb0; stroke-width: 3; }
+.plot .curve.classical, .legend .curve.classical { stroke: #4a5568; stroke-width: 2.5; }
+.plot .marker.now, .legend .marker.now { fill: #c05621; stroke: #ffffff; stroke-width: 2; }
+.plot .marker.student, .legend .marker.student { fill: #2f855a; stroke: #1c4532; stroke-width: 1.5; }
+
+/* ---- stage 3: the material buttons (one row, a swatch of the material's marker and its name), the "Plot all" checkbox, the fit readout ---- */
+.mat-group { display: flex; flex-wrap: wrap; gap: 3px; }
+.mat-btn {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 3px; font: inherit; font-size: 13px; line-height: 1.3;
+  color: #111827; white-space: nowrap; background: #edf2f7; border: 2px solid #a0aec0; border-radius: 6px; cursor: pointer;
+}
+.mat-btn:hover { background: #e2e8f0; border-color: #4a5568; }
+.mat-btn:active { background: #cbd5e0; transform: translateY(1px); }
+.mat-btn:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+.mat-btn[aria-pressed=true] { background: #2b6cb0; border-color: #2c5282; color: #ffffff; font-weight: 600; }
+.mat-btn[aria-pressed=true]:hover { background: #2c5282; border-color: #1a365d; }
+.mat-btn[aria-pressed=true]:active { background: #1a365d; }
+/* The swatch sits on a white chip so every material colour reads on the pressed (blue) button too. */
+.mat-swatch { flex: none; box-sizing: content-box; padding: 1px; background: #ffffff; border-radius: 4px; }
+.mat-swatch * { stroke-width: 2; }
+.all-row { display: flex; align-items: center; gap: 6px; width: fit-content; padding: 1px 6px 1px 2px; font-size: 14px; line-height: 1.3; border-radius: 4px; cursor: pointer; }
+.all-row:hover { background: #ebf8ff; }
+.all-row:active { background: #bee3f8; }
+.all-row input { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: #2b6cb0; }
+.all-row input:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+.all-row input:checked { accent-color: #1a365d; }
+.all-row:has(input:checked) { font-weight: 600; }
+.fit-readout {
+  margin: 2px 0 0; padding: 3px 8px; font-size: 14px; line-height: 1.35; white-space: pre-line; min-height: 6.3em; color: #111827;
+  background: #f9fafb; border: 1px solid #d5dbe3; border-left: 6px solid #a0aec0; border-radius: 4px;
+}
+.fit-readout.good { background: #f0fff4; border-color: #9ae6b4; border-left-color: #2f855a; color: #1c4532; font-weight: 600; }
+
+/* ---- the materials' own colours (data.js colour), for markers, legend swatches and the button swatch ---- */
+.plot .marker.mat-d, .legend .marker.mat-d, .mat-btn .mat-d { fill: #444444; stroke: #444444; }
+.plot .marker.mat-a, .legend .marker.mat-a, .mat-btn .mat-a { fill: #7a4fb3; stroke: #7a4fb3; }
+.plot .marker.mat-c, .legend .marker.mat-c, .mat-btn .mat-c { fill: #b3541e; stroke: #b3541e; }
+.plot .marker.mat-p, .legend .marker.mat-p, .mat-btn .mat-p { fill: #1f5fa8; stroke: #1f5fa8; }
+/* The ring on the point the curve misses most: hollow, in the "current" colour. */
+.plot .marker.ring, .legend .marker.ring { fill: none; stroke: #c05621; stroke-width: 3; }
+
+/* ---- stage 1: the atoms' controls (run, restart, speed, scale, record), the progress, the list of recorded points ---- */
+/* Visually hidden, still read by a screen reader (the status line that says Settling, Ready to record, Point recorded). */
+.sr-only { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.btn-row, .rec-row { display: flex; align-items: center; gap: 4px; }
+.sbtn {
+  flex: 1 1 auto; padding: 3px 8px; font: inherit; font-size: 14px; line-height: 1.3; color: #111827; text-align: center;
+  background: #edf2f7; border: 2px solid #a0aec0; border-radius: 6px; cursor: pointer;
+}
+.sbtn:hover:not(:disabled) { background: #e2e8f0; border-color: #4a5568; }
+.sbtn:active:not(:disabled) { background: #cbd5e0; transform: translateY(1px); }
+.sbtn:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+.sbtn:disabled { color: #718096; background: #f1f5f9; border-style: dashed; border-color: #cbd5e0; cursor: not-allowed; }
+.sbtn[aria-pressed=true] { background: #2b6cb0; border-color: #2c5282; color: #ffffff; font-weight: 600; }
+.sbtn[aria-pressed=true]:hover:not(:disabled) { background: #2c5282; border-color: #1a365d; }
+.sbtn[aria-pressed=true]:active:not(:disabled) { background: #1a365d; }
+.sbtn.runbtn { font-weight: 600; color: #1a365d; background: #ebf8ff; border-color: #2b6cb0; }
+.sbtn.runbtn[data-paused=true] { color: #7b341e; background: #fffaf0; border-color: #c05621; }
+.sbtn.runbtn:hover:not(:disabled) { background: #bee3f8; border-color: #1a365d; }
+.sbtn.runbtn[data-paused=true]:hover:not(:disabled) { background: #feebc8; border-color: #7b341e; }
+.sbtn.runbtn:active:not(:disabled) { background: #90cdf4; }
+.sbtn.runbtn[data-paused=true]:active:not(:disabled) { background: #fbd38d; }
+.sbtn.rec { flex: none; font-weight: 600; color: #1c4532; background: #f0fff4; border-color: #2f855a; }
+.sbtn.rec:hover:not(:disabled) { background: #c6f6d5; border-color: #276749; }
+.sbtn.rec:active:not(:disabled) { background: #9ae6b4; }
+.sbtn.rec:disabled { color: #718096; background: #f1f5f9; border-color: #cbd5e0; }
+.sbtn.done { color: #ffffff; background: #2f855a; border-color: #1c4532; }
+.sbtn.done:hover:not(:disabled) { background: #276749; }
+.opt-group { display: flex; align-items: center; gap: 3px; margin-top: 3px; }
+.opt-label { flex: none; width: 5.6em; font-size: 13px; line-height: 1.3; color: #4a5568; }
+.sbtn.opt { padding: 2px 4px; font-size: 13px; }
+.rec-row { margin-top: 3px; }
+.settle { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 1.3; color: #4a5568; }
+.settle progress { width: 70px; height: 12px; accent-color: #2b6cb0; }
+.points-list {
+  list-style: none; margin: 4px 0 0; padding: 0; max-height: 96px; overflow-y: auto; font-size: 13px; line-height: 1.3;
+  background: #ffffff; border: 1px solid #d5dbe3; border-radius: 4px;
+}
+.pt { display: flex; align-items: center; gap: 6px; padding: 1px 4px; border-bottom: 1px solid #edf2f7; }
+.pt-v { flex: 1 1 auto; }
+.pt-empty { padding: 2px 4px; color: #4a5568; }
+.pt-skip { color: #744210; font-style: italic; }
+.row-new { padding: 0 6px; font-size: 12px; font-weight: 700; color: #ffffff; background: #2f855a; border-radius: 8px; }
+.pt.new { background: #f0fff4; animation: ptflash 1.6s ease-out; }
+@keyframes ptflash { from { background: #68d391; } to { background: #f0fff4; } }
+@media (prefers-reduced-motion: reduce) { .pt.new { animation: none; } }
+.pt-del {
+  flex: none; min-width: 24px; height: 22px; padding: 0 4px; font: inherit; font-size: 14px; line-height: 1; color: #742a2a;
+  background: #fff5f5; border: 2px solid #feb2b2; border-radius: 4px; cursor: pointer;
+}
+.pt-del:hover { background: #fed7d7; border-color: #c53030; }
+.pt-del:active { background: #feb2b2; transform: translateY(1px); }
+.pt-del:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 1px; }
+
+/* ---- stage 1's figure: the histogram's legend swatches and the fit line (the bars and dots carry their own attributes) ---- */
+.legend .marker.bar { fill: #90cdf4; stroke: #2b6cb0; stroke-width: 1.5; }
+.legend .marker.avg { fill: #1a202c; stroke: #ffffff; stroke-width: 1.5; }
+.legend .curve.fit { stroke: #c05621; stroke-width: 3; }
